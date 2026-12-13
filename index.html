@@ -7,10 +7,33 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chewy&display=swap">
-<style>
-html,body{margin:0;height:100%;background:#000;color:#fff}
-body{display:flex;align-items:center;justify-content:center;text-align:center;font:400 48px/1 "Chewy",system-ui,sans-serif}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
-<body>Test.</body>
+<body>
+<div id="timer">0:00</div>
+<div id="best"></div>
+
+<main id="stage">
+  <canvas id="maze" aria-label="Maze"></canvas>
+  <p id="hint">Move with WASD or the arrow keys. Find the way out.</p>
+</main>
+
+<div id="pad" aria-label="Movement controls">
+  <button data-dir="up" aria-label="Up">&#9650;</button>
+  <button data-dir="left" aria-label="Left">&#9664;</button>
+  <button data-dir="down" aria-label="Down">&#9660;</button>
+  <button data-dir="right" aria-label="Right">&#9654;</button>
+</div>
+
+<div id="win" hidden>
+  <div class="card">
+    <h1>You escaped!</h1>
+    <p id="win_time"></p>
+    <p id="win_best"></p>
+    <button id="again">New maze</button>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
 </html>
