@@ -7,7 +7,7 @@
   const WALL = 1;
   const FLOOR = 0;
   const EXIT = 2;
-  const SCREEN_FRACTION = 0.4;   // maze takes ~40% of the smaller screen side
+  const SCREEN_FRACTION = 0.5;   // maze takes ~50% of the smaller screen side
   const BEST_KEY = "a_maze_game_best";
 
   const canvas = document.getElementById("maze");
