@@ -7,7 +7,7 @@
   const WALL = 1;
   const FLOOR = 0;
   const EXIT = 2;
-  const SCREEN_FRACTION = 0.5;   // maze takes ~50% of the smaller screen side
+  const SCREEN_FRACTION = 0.7;   // maze takes ~70% of the smaller screen side
   const BEST_KEY = "a_maze_game_best";
 
   const canvas = document.getElementById("maze");
@@ -17,6 +17,7 @@
   const win_el = document.getElementById("win");
   const win_time_el = document.getElementById("win_time");
   const win_best_el = document.getElementById("win_best");
+  const start_btn = document.getElementById("start");
 
   let grid = [];
   let player = { x: 0, y: 0 };
@@ -24,6 +25,7 @@
   let start_time = null;
   let timer_id = null;
   let finished = false;
+  let started = false;   // player has no control until Start is pressed
 
   // ---------- Maze generation ----------
 
@@ -143,6 +145,7 @@
   }
 
   // ---------- Timer ----------
+  // The clock starts when the player presses Start.
 
   function format_time(total_seconds) {
     const m = Math.floor(total_seconds / 60);
@@ -196,13 +199,12 @@
   };
 
   function move(dir_name) {
-    if (finished) return;
+    if (finished || !started) return;
     const [dx, dy] = DIRECTIONS[dir_name];
     const nx = player.x + dx, ny = player.y + dy;
     if (nx < 0 || ny < 0 || nx >= GRID_SIZE || ny >= GRID_SIZE) return;
     if (grid[ny][nx] === WALL) return;
 
-    if (start_time === null) start_timer();
     player = { x: nx, y: ny };
     draw();
 
@@ -228,6 +230,8 @@
     stop_timer();
     start_time = null;
     finished = false;
+    started = false;
+    start_btn.hidden = false;
     timer_el.textContent = "0:00";
     win_el.hidden = true;
     generate_maze();
@@ -246,7 +250,17 @@
     btn.addEventListener("click", () => move(btn.dataset.dir));
   });
 
-  document.getElementById("again").addEventListener("click", new_game);
+  function start_game() {
+    started = true;
+    start_btn.hidden = true;
+    start_timer();
+  }
+
+  start_btn.addEventListener("click", start_game);
+  document.getElementById("again").addEventListener("click", () => {
+    new_game();
+    start_btn.focus();
+  });
   window.addEventListener("resize", resize);
 
   new_game();
