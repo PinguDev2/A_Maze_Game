@@ -1,13 +1,15 @@
 // A Maze Game
 // The maze is a GRID_SIZE x GRID_SIZE grid of tiles: WALL or FLOOR.
-// The player can only see the tile they stand on and the four tiles next to it.
+// The player can only see tiles within VISION_RANGE steps of where they stand.
 
 (() => {
   const GRID_SIZE = 32;
   const WALL = 1;
   const FLOOR = 0;
   const EXIT = 2;
-  const SCREEN_FRACTION = 0.7;   // maze takes ~70% of the smaller screen side
+  const SCREEN_FRACTION = 0.77;  // maze takes ~77% of the smaller screen side
+  const UI_HEIGHT = 200;         // room kept for the timer, Start button and hint
+  const VISION_RANGE = 2;        // how many tiles away the player can see
   const BEST_KEY = "a_maze_game_best";
 
   const canvas = document.getElementById("maze");
@@ -82,7 +84,7 @@
   // ---------- Drawing ----------
 
   function resize() {
-    const side = Math.min(innerWidth, innerHeight) * SCREEN_FRACTION;
+    const side = Math.min(Math.min(innerWidth, innerHeight) * SCREEN_FRACTION, innerHeight - UI_HEIGHT);
     tile_size = Math.max(6, Math.floor(side / GRID_SIZE));
     const px = tile_size * GRID_SIZE;
     const dpr = window.devicePixelRatio || 1;
@@ -135,8 +137,13 @@
     ctx.lineWidth = 1;
     ctx.strokeRect(0.5, 0.5, size - 1, size - 1);
 
+    // vision: every tile within VISION_RANGE steps (a diamond shape)
     const { x, y } = player;
-    [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => draw_tile(x + dx, y + dy));
+    for (let dy = -VISION_RANGE; dy <= VISION_RANGE; dy++) {
+      for (let dx = -VISION_RANGE; dx <= VISION_RANGE; dx++) {
+        if (Math.abs(dx) + Math.abs(dy) <= VISION_RANGE) draw_tile(x + dx, y + dy);
+      }
+    }
 
     // the player: a black square on its white tile
     const t = tile_size, inset = Math.max(1, Math.round(t * 0.2));
@@ -231,7 +238,7 @@
     start_time = null;
     finished = false;
     started = false;
-    start_btn.hidden = false;
+    start_btn.classList.remove("gone");
     timer_el.textContent = "0:00";
     win_el.hidden = true;
     generate_maze();
@@ -252,7 +259,7 @@
 
   function start_game() {
     started = true;
-    start_btn.hidden = true;
+    start_btn.classList.add("gone");
     start_timer();
   }
 
