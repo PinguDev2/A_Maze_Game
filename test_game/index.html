@@ -4,19 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Test Game</title>
-<meta name="claude:search" content="A 3D isometric tile game prototype. A small 5 by 5 board of grey stone tiles floats on a dark background, seen from above at an angle, and the camera turns around it in 90 degree steps with A and D or the arrow keys.">
+<meta name="claude:search" content="A 3D isometric tile game prototype. A 5 by 5 board of grey stone tiles with a tall 3 by 3 block in the middle floats on a dark background. Space switches between turning the camera in 90 degree steps with A and D or the arrow keys, and moving a small blue character around the ring of tiles with W A S D.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chewy&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="mode_camera">
 <a id="back" href="../index.html">&#8592; Back</a>
 <div id="view"></div>
-<p id="hint">A / D or &#8592; / &#8594; to turn the camera</p>
+
+<div id="controls">
+  <div id="camera_icon" class="only_camera" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+      <path d="M3 8h4l2-3h6l2 3h4v11H3z"/>
+      <circle cx="12" cy="13" r="3.5"/>
+    </svg>
+  </div>
+  <p id="hint_camera" class="hint only_camera">A / D or &#8592; / &#8594; to turn the camera</p>
+  <p id="hint_player" class="hint only_player">W / A / S / D to move</p>
+  <p class="hint small">Space to switch between camera and player</p>
+</div>
+
 <div id="pad">
-  <button data-turn="left" aria-label="Turn left">&#8634;</button>
-  <button data-turn="right" aria-label="Turn right">&#8635;</button>
+  <button class="only_camera" data-turn="left" aria-label="Turn camera left">&#8634;</button>
+  <button class="only_camera" data-turn="right" aria-label="Turn camera right">&#8635;</button>
+  <button class="only_player" data-move="up" aria-label="Move up">&#9650;</button>
+  <button class="only_player" data-move="left" aria-label="Move left">&#9664;</button>
+  <button class="only_player" data-move="down" aria-label="Move down">&#9660;</button>
+  <button class="only_player" data-move="right" aria-label="Move right">&#9654;</button>
+  <button id="switch" aria-label="Switch between camera and player">Switch</button>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

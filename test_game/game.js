@@ -1,18 +1,26 @@
-// Test Game: an isometric tile board with a camera that turns in 90-degree steps.
+// Test Game: an isometric tile board with two control modes.
 //
-// The camera orbits around the centre of the map instead of the map rotating.
-// That keeps every tile at a fixed world position, so future game logic
-// (player movement, collisions, pathfinding) never has to know about rotation.
+// Camera mode: A / D (or left / right arrows) turn the camera 90 degrees.
+// Player mode: W / A / S / D (or arrows) move the player one tile.
+// Space switches between them.
+//
+// The camera orbits the map instead of the map rotating, so every tile and the
+// player keep plain grid coordinates; only the input mapping depends on the view.
 
 (() => {
   const MAP_SIZE = 5;            // tiles per side
   const TILE_SIZE = 1;           // world units per tile
   const TILE_GAP = 0.06;         // small gap so individual tiles are visible
   const TILE_HEIGHT = 0.5;
+  const TOWER_HEIGHT = 2.6;      // height of the raised 3x3 block in the middle
   const CAMERA_PITCH = 35.264;   // degrees above the horizon (classic isometric)
   const CAMERA_DISTANCE = 20;
-  const VIEW_PADDING = 1.6;      // how much empty space around the map
-  const TURN_DURATION = 450;     // ms for one 90-degree turn
+  const VIEW_PADDING = 1.9;      // how much empty space around the map
+  const VIEW_LIFT = 0.9;         // nudges the board up so it clears the controls text
+  const TURN_DURATION = 450;     // ms for one 90-degree camera turn
+  const MOVE_DURATION = 140;     // ms for the player to slide one tile
+  const PLAYER_SIZE = 0.55;
+  const OUTLINE_COLOR = 0xffe278;
 
   const view = document.getElementById("view");
 
@@ -40,8 +48,14 @@
 
   // ---------- Map ----------
 
-  const map_group = new THREE.Group();
-  scene.add(map_group);
+  // The middle 3x3 tiles are a tall block the player cannot walk on or see through
+  function is_tower(x, z) {
+    return x >= 1 && x <= 3 && z >= 1 && z <= 3;
+  }
+
+  function is_walkable(x, z) {
+    return x >= 0 && z >= 0 && x < MAP_SIZE && z < MAP_SIZE && !is_tower(x, z);
+  }
 
   // Map coordinates (x, z) run 0..MAP_SIZE-1; this centres the board on (0, 0, 0)
   function tile_to_world(x, z) {
@@ -49,30 +63,56 @@
     return new THREE.Vector3((x - offset) * TILE_SIZE, 0, (z - offset) * TILE_SIZE);
   }
 
-  const tile_geometry = new THREE.BoxGeometry(TILE_SIZE - TILE_GAP, TILE_HEIGHT, TILE_SIZE - TILE_GAP);
   const tile_light = new THREE.MeshStandardMaterial({ color: 0xe6e3dc, roughness: 0.9 });
   const tile_dark = new THREE.MeshStandardMaterial({ color: 0xd2cec5, roughness: 0.9 });
+  const floor_geometry = new THREE.BoxGeometry(TILE_SIZE - TILE_GAP, TILE_HEIGHT, TILE_SIZE - TILE_GAP);
+  const tower_geometry = new THREE.BoxGeometry(TILE_SIZE - TILE_GAP, TILE_HEIGHT + TOWER_HEIGHT, TILE_SIZE - TILE_GAP);
 
   for (let z = 0; z < MAP_SIZE; z++) {
     for (let x = 0; x < MAP_SIZE; x++) {
-      const tile = new THREE.Mesh(tile_geometry, (x + z) % 2 ? tile_dark : tile_light);
+      const tall = is_tower(x, z);
+      const tile = new THREE.Mesh(tall ? tower_geometry : floor_geometry, (x + z) % 2 ? tile_dark : tile_light);
       tile.position.copy(tile_to_world(x, z));
-      tile.position.y = -TILE_HEIGHT / 2;
+      tile.position.y = tall ? (TOWER_HEIGHT - TILE_HEIGHT) / 2 : -TILE_HEIGHT / 2;
       tile.castShadow = true;
       tile.receiveShadow = true;
-      map_group.add(tile);
+      scene.add(tile);
     }
   }
 
-  // A pillar on one corner so you can see the view turning
-  const pillar = new THREE.Mesh(
-    new THREE.BoxGeometry(0.5, 1.2, 0.5),
-    new THREE.MeshStandardMaterial({ color: 0x3a3842, roughness: 0.8 })
+  // ---------- Player ----------
+
+  const player = { x: 4, z: 4 };   // grid position
+
+  const player_mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(PLAYER_SIZE, PLAYER_SIZE, PLAYER_SIZE),
+    new THREE.MeshStandardMaterial({ color: 0x4a7fd6, roughness: 0.6 })
   );
-  pillar.position.copy(tile_to_world(0, 0));
-  pillar.position.y = 0.6;
-  pillar.castShadow = true;
-  map_group.add(pillar);
+  player_mesh.castShadow = true;
+  scene.add(player_mesh);
+
+  // Outline: a slightly bigger copy drawn from the inside ("inverted hull"),
+  // so only a thin yellow rim shows around the player's silhouette
+  const outline = new THREE.Mesh(
+    player_mesh.geometry,
+    new THREE.MeshBasicMaterial({ color: OUTLINE_COLOR, side: THREE.BackSide, transparent: true, opacity: 0.75 })
+  );
+  outline.scale.setScalar(1.14);
+  player_mesh.add(outline);
+
+  const player_from = new THREE.Vector3();
+  const player_to = new THREE.Vector3();
+  let move_start = -Infinity;
+
+  function player_world(x, z) {
+    const p = tile_to_world(x, z);
+    p.y = PLAYER_SIZE / 2;
+    return p;
+  }
+
+  player_to.copy(player_world(player.x, player.z));
+  player_from.copy(player_to);
+  player_mesh.position.copy(player_to);
 
   // ---------- Camera rotation ----------
 
@@ -86,40 +126,104 @@
     const pitch_rad = THREE.MathUtils.degToRad(CAMERA_PITCH);
     camera.position.set(
       Math.sin(yaw_rad) * Math.cos(pitch_rad) * CAMERA_DISTANCE,
-      Math.sin(pitch_rad) * CAMERA_DISTANCE,
+      Math.sin(pitch_rad) * CAMERA_DISTANCE + 0.8,
       Math.cos(yaw_rad) * Math.cos(pitch_rad) * CAMERA_DISTANCE
     );
-    camera.lookAt(0, 0, 0);
+    camera.lookAt(0, 0.8, 0);
   }
 
   function ease_in_out(t) {
     return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
   }
 
-  // Each press adds 90 degrees; pressing during a turn queues the next one
   function turn(direction) {
     turn_from = yaw;
     target_yaw += direction === "left" ? -90 : 90;
     turn_start = performance.now();
   }
 
+  // ---------- Player movement (relative to the camera) ----------
+
+  // "Up" on screen depends on which of the four views the camera is in
+  const FORWARD_BY_VIEW = [[0, -1], [-1, 0], [0, 1], [1, 0]];
+
+  function move(direction) {
+    const view_index = ((Math.round((target_yaw - 45) / 90) % 4) + 4) % 4;
+    const [fx, fz] = FORWARD_BY_VIEW[view_index];
+    const step = {
+      up: [fx, fz],
+      down: [-fx, -fz],
+      right: [-fz, fx],
+      left: [fz, -fx],
+    }[direction];
+
+    const nx = player.x + step[0], nz = player.z + step[1];
+    if (!is_walkable(nx, nz)) return;
+
+    player.x = nx;
+    player.z = nz;
+    player_from.copy(player_mesh.position);
+    player_to.copy(player_world(nx, nz));
+    move_start = performance.now();
+  }
+
+  // ---------- Control modes ----------
+
+  let mode = "camera";
+
+  function set_mode(next) {
+    mode = next;
+    document.body.className = "mode_" + mode;
+    outline.visible = mode === "player";
+  }
+
+  function toggle_mode() {
+    set_mode(mode === "camera" ? "player" : "camera");
+  }
+
   // ---------- Input ----------
 
-  const KEY_TO_TURN = {
+  const CAMERA_KEYS = {
+    a: "left", arrowleft: "left",
+    d: "right", arrowright: "right",
+  };
+
+  const PLAYER_KEYS = {
+    w: "up", arrowup: "up",
+    s: "down", arrowdown: "down",
     a: "left", arrowleft: "left",
     d: "right", arrowright: "right",
   };
 
   document.addEventListener("keydown", (e) => {
-    const dir = KEY_TO_TURN[e.key.toLowerCase()];
-    if (!dir || e.repeat) return;
-    e.preventDefault();
-    turn(dir);
+    const key = e.key.toLowerCase();
+
+    if (key === " ") {
+      e.preventDefault();
+      if (!e.repeat) toggle_mode();
+      return;
+    }
+
+    if (mode === "camera") {
+      const dir = CAMERA_KEYS[key];
+      if (!dir || e.repeat) return;
+      e.preventDefault();
+      turn(dir);
+    } else {
+      const dir = PLAYER_KEYS[key];
+      if (!dir) return;
+      e.preventDefault();
+      move(dir);
+    }
   });
 
-  document.querySelectorAll("#pad button").forEach((btn) => {
+  document.querySelectorAll("[data-turn]").forEach((btn) => {
     btn.addEventListener("click", () => turn(btn.dataset.turn));
   });
+  document.querySelectorAll("[data-move]").forEach((btn) => {
+    btn.addEventListener("click", () => move(btn.dataset.move));
+  });
+  document.getElementById("switch").addEventListener("click", toggle_mode);
 
   // ---------- Resize and render loop ----------
 
@@ -130,7 +234,7 @@
     const half = (MAP_SIZE * TILE_SIZE * VIEW_PADDING) / 2;
     const half_w = aspect >= 1 ? half * aspect : half;
     const half_h = aspect >= 1 ? half : half / aspect;
-    Object.assign(camera, { left: -half_w, right: half_w, top: half_h, bottom: -half_h });
+    Object.assign(camera, { left: -half_w, right: half_w, top: half_h - VIEW_LIFT, bottom: -half_h - VIEW_LIFT });
     camera.updateProjectionMatrix();
   }
 
@@ -141,11 +245,16 @@
       if (t === 1) yaw = target_yaw;
     }
     place_camera(yaw);
+
+    const mt = Math.min(1, (now - move_start) / MOVE_DURATION);
+    player_mesh.position.lerpVectors(player_from, player_to, ease_in_out(mt));
+
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
 
   window.addEventListener("resize", resize);
+  set_mode("camera");
   resize();
   requestAnimationFrame(frame);
 })();
