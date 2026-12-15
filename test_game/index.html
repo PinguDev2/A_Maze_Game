@@ -4,26 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Test Game</title>
-<meta name="claude:search" content="A 3D isometric tile game prototype with a retro neon level select screen. Each level floats and spins above a purple to orange gradient with scanlines, with its number and name in chunky lettering; arrows browse levels and Space starts one. In the level, Space switches between turning the camera in 90 degree steps and moving a small blue character with W A S D around a tall stone block.">
+<meta name="claude:search" content="A dark isometric dungeon crawler prototype in a cold catacomb style: blue-grey stone tiles and brick walls in moonlit mist, a pale lantern glow and drifting dust. A level select shows each level floating and slowly spinning with its number and name in carved serif lettering; in the level, Space switches between turning the camera in 90 degree steps and walking a small character with W A S D.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Chewy&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Crimson+Pro:wght@400;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-screen="select" data-mode="camera">
+<div id="view"></div>
+
+<!-- Atmosphere overlays drawn over the 3D view -->
+<div id="tint"></div>
+<div id="vignette"></div>
+<div id="grain"></div>
+
 <a id="back" class="only_select" href="../index.html">&#8592; Back</a>
 <button id="back_game" class="only_game" type="button">&#8592; Levels</button>
-<div id="view"></div>
 
 <!-- Level select screen -->
 <div id="select_ui" class="only_select">
-  <div id="scanlines"></div>
   <h1 id="level_number">Level 1</h1>
-  <button id="prev_level" class="arrow" aria-label="Previous level">&#9664;</button>
-  <button id="next_level" class="arrow" aria-label="Next level">&#9654;</button>
+  <button id="prev_level" class="arrow" aria-label="Previous level">&#10094;</button>
+  <button id="next_level" class="arrow" aria-label="Next level">&#10095;</button>
   <h2 id="level_name">Tutorial</h2>
-  <p id="select_hint">&#8592; / &#8594; to choose &middot; Space to play</p>
-  <button id="play_btn" type="button">Play</button>
+  <p id="select_hint">&#8592; / &#8594; to choose &middot; Space to descend</p>
+  <button id="play_btn" type="button">Descend</button>
 </div>
 
 <!-- In-level controls -->

@@ -1,20 +1,23 @@
+/* Cold catacomb theme */
 :root {
-  --active: rgba(255, 226, 120, 0.85);   /* faint yellow used to show what you control */
-  --neon_green: #b8ff3c;
-  --neon_pink: #ff3d9a;
-  --neon_cyan: #6ff3ff;
+  color-scheme: dark;
+  --ink: #dde7ea;               /* main text */
+  --frost: #8fd0d8;             /* pale cyan accent */
+  --frost_glow: rgba(143, 208, 216, 0.45);
+  --active: rgba(255, 226, 120, 0.85);   /* faint yellow: shows what you control */
+  --panel: rgba(6, 12, 16, 0.6);
 }
 
 html, body {
   margin: 0;
   height: 100%;
-  background: #1c1b22;
-  color: #fff;
+  background: #060a0e;
+  color: var(--ink);
   overflow: hidden;
 }
 
 body {
-  font: 400 18px/1.2 "Chewy", system-ui, sans-serif;
+  font: 400 18px/1.35 "Crimson Pro", Georgia, serif;
 }
 
 /* Show only the parts for the current screen and control mode */
@@ -23,11 +26,6 @@ body[data-screen="game"] .only_select,
 body[data-mode="camera"] .only_player,
 body[data-mode="player"] .only_camera {
   display: none !important;
-}
-
-/* Retro sunset background behind the level select */
-body[data-screen="select"] {
-  background: linear-gradient(#2a0f45 0%, #6b1d6e 45%, #d2456b 75%, #f19a45 100%);
 }
 
 #view {
@@ -39,23 +37,59 @@ body[data-screen="select"] {
   display: block;
 }
 
+/* ---------- Atmosphere overlays ---------- */
+
+#tint, #vignette, #grain {
+  position: absolute;
+  pointer-events: none;
+}
+
+#tint {
+  inset: 0;
+  background: rgba(40, 90, 130, 0.35);
+  mix-blend-mode: soft-light;
+}
+
+#vignette {
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 48%, transparent 38%, rgba(0, 0, 0, 0.78) 100%);
+}
+
+#grain {
+  inset: -50%;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation: grain 1s steps(6) infinite;
+}
+
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-3%, 2%); }
+  40% { transform: translate(2%, -3%); }
+  60% { transform: translate(-2%, -1%); }
+  80% { transform: translate(3%, 3%); }
+}
+
+/* ---------- Buttons shared by both screens ---------- */
+
 #back, #back_game {
   position: absolute;
   top: 16px;
   left: 16px;
   padding: 8px 16px;
-  font: inherit;
-  color: #fff;
-  background: transparent;
-  border: 2px solid #fff;
+  font: 500 15px/1.2 "Cinzel", serif;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid rgba(143, 208, 216, 0.35);
   text-decoration: none;
   cursor: pointer;
   z-index: 3;
 }
 
 #back:hover, #back_game:hover {
-  background: #fff;
-  color: #000;
+  border-color: var(--frost);
+  color: var(--frost);
 }
 
 /* ---------- Level select ---------- */
@@ -66,51 +100,42 @@ body[data-screen="select"] {
   pointer-events: none;
 }
 
-#scanlines {
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(rgba(0, 0, 0, 0.18) 0 2px, transparent 2px 4px);
-  mix-blend-mode: multiply;
-}
-
 #level_number, #level_name {
   position: absolute;
   left: 0;
   right: 0;
   margin: 0;
   text-align: center;
-  font-family: "Bungee", "Chewy", sans-serif;
-  font-weight: 400;
-  font-style: italic;
-  letter-spacing: 0.04em;
-  transform: skewX(-8deg);
+  font-family: "Cinzel", Georgia, serif;
+  font-weight: 700;
 }
 
 #level_number {
-  top: 9%;
-  font-size: clamp(32px, 6vw, 64px);
-  color: var(--neon_green);
-  text-shadow: 3px 3px 0 #1a3a00, 0 0 18px rgba(184, 255, 60, 0.6);
-  animation: flicker 3s infinite;
+  top: 10%;
+  font-size: clamp(18px, 2.4vw, 26px);
+  letter-spacing: 0.5em;
+  text-transform: uppercase;
+  color: rgba(221, 231, 234, 0.7);
 }
 
 #level_name {
   bottom: 17%;
-  font-size: clamp(36px, 7vw, 76px);
-  color: var(--neon_cyan);
-  text-shadow: 4px 4px 0 var(--neon_pink), 0 0 22px rgba(111, 243, 255, 0.55);
+  font-size: clamp(36px, 6.5vw, 72px);
+  letter-spacing: 0.12em;
+  color: var(--frost);
+  text-shadow: 0 0 24px var(--frost_glow), 0 3px 0 #000;
+  animation: breathe 5s ease-in-out infinite;
 }
 
 #level_name.locked {
-  color: #9a8aa8;
-  text-shadow: 3px 3px 0 #3a2848;
+  color: #5d6b70;
+  text-shadow: 0 3px 0 #000;
+  animation: none;
 }
 
-@keyframes flicker {
-  0%, 92%, 100% { opacity: 1; }
-  94% { opacity: 0.6; }
-  96% { opacity: 1; }
-  97% { opacity: 0.75; }
+@keyframes breathe {
+  0%, 100% { text-shadow: 0 0 18px rgba(143, 208, 216, 0.3), 0 3px 0 #000; }
+  50% { text-shadow: 0 0 32px rgba(143, 208, 216, 0.6), 0 3px 0 #000; }
 }
 
 .arrow {
@@ -119,17 +144,17 @@ body[data-screen="select"] {
   transform: translateY(-50%);
   width: 64px;
   height: 64px;
-  font-size: 30px;
-  color: #fff;
+  font-size: 34px;
+  color: var(--frost);
   background: transparent;
   border: 0;
   cursor: pointer;
   pointer-events: auto;
-  text-shadow: 0 0 12px rgba(255, 255, 255, 0.6);
+  text-shadow: 0 0 14px var(--frost_glow);
 }
 
 .arrow:disabled {
-  opacity: 0.25;
+  opacity: 0.2;
   cursor: default;
 }
 
@@ -143,21 +168,21 @@ body[data-screen="select"] {
   right: 0;
   margin: 0;
   text-align: center;
-  opacity: 0.85;
+  opacity: 0.7;
 }
 
 #play_btn {
   display: none;
   position: absolute;
-  bottom: 9%;
+  bottom: 8%;
   left: 50%;
   transform: translateX(-50%);
-  padding: 10px 36px;
-  font: inherit;
-  font-size: 24px;
-  color: #000;
-  background: #fff;
-  border: 0;
+  padding: 10px 32px;
+  font: 700 18px/1.2 "Cinzel", serif;
+  letter-spacing: 0.1em;
+  color: var(--frost);
+  background: var(--panel);
+  border: 1px solid var(--frost);
   pointer-events: auto;
 }
 
@@ -180,8 +205,9 @@ body[data-screen="select"] {
   height: 36px;
   padding: 6px;
   color: var(--active);
-  border: 2px solid var(--active);
-  border-radius: 8px;
+  border: 1px solid var(--active);
+  border-radius: 6px;
+  background: var(--panel);
 }
 
 #camera_icon svg {
@@ -192,17 +218,18 @@ body[data-screen="select"] {
 
 .hint {
   margin: 0;
-  padding: 6px 14px;
-  border: 2px solid transparent;
-  border-radius: 8px;
+  padding: 5px 14px;
+  border: 1px solid transparent;
+  border-radius: 6px;
 }
 
 #hint_camera {
   border-color: var(--active);
+  background: var(--panel);
 }
 
 .hint.small {
-  font-size: 14px;
+  font-size: 15px;
   opacity: 0.6;
   padding: 0;
 }
@@ -224,9 +251,9 @@ body[data-screen="select"] {
   height: 52px;
   font: inherit;
   font-size: 22px;
-  background: transparent;
-  color: #fff;
-  border: 2px solid #fff;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid rgba(143, 208, 216, 0.45);
   touch-action: manipulation;
 }
 
@@ -242,10 +269,10 @@ body[data-screen="select"] {
 }
 
 a:focus-visible, button:focus-visible {
-  outline: 3px solid #fff;
+  outline: 2px solid var(--frost);
   outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #level_number { animation: none; }
+  #grain, #level_name { animation: none; }
 }

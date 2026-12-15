@@ -1,4 +1,5 @@
 // Test Game: a level select screen, then an isometric tile level with two control modes.
+// Art style: "cold catacomb" - blue-grey stone, moonlight, mist, a pale lantern.
 //
 // Screens (body[data-screen]):
 //   select  - the current level floats and spins; left / right browse, Space plays
@@ -12,6 +13,7 @@
 // keep plain grid coordinates; only the input mapping depends on the view.
 
 (() => {
+  // ---------- Layout and timing ----------
   const TILE_SIZE = 1;           // world units per tile
   const TILE_GAP = 0.06;         // small gap so individual tiles are visible
   const TILE_HEIGHT = 0.5;
@@ -22,9 +24,8 @@
   const VIEW_LIFT = 0.9;         // nudges the board up so it clears the controls text
   const TURN_DURATION = 450;     // ms for one 90-degree camera turn
   const MOVE_DURATION = 140;     // ms for the player to slide one tile
-  const PLAYER_SIZE = 0.55;
+  const PLAYER_SIZE = 0.5;
   const OUTLINE_COLOR = 0xffe278;
-  const GAME_BACKGROUND = 0x1c1b22;
 
   const PREVIEW_SCALE = 0.62;    // size of the floating level on the select screen
   const BOB_HEIGHT = 0.25;       // how far it floats up and down
@@ -33,47 +34,176 @@
   const SLIDE_DISTANCE = 9;      // how far levels slide in from when browsing
   const SLIDE_DURATION = 320;    // ms
 
+  // ---------- Cold catacomb palette ----------
+  const THEME = {
+    background: 0x060a0e,
+    fog: { color: 0x0b1620, near: 16, far: 28 },
+    sky: { top: 0x4a6a80, bottom: 0x05080a, intensity: 0.3 },
+    moon: { color: 0x9ec8ff, intensity: 0.35 },
+    lantern: { color: 0xbff4ff, intensity: 1.6, distance: 6 },
+    floor: { base: "#3a4446", vary: 20, crack: "#141c1e" },
+    wall: { base: "#323c40", vary: 18, mortar: "#0e1416" },
+    gap_glow: { color: 0x1f6a6a, opacity: 0.35 },
+    player: { color: 0x6a7f86, emissive: 0x001014 },
+    locked_edge: 0x8fd0d8,
+    dust: 0xbfe6ff,
+  };
+
   const view = document.getElementById("view");
   const level_number_el = document.getElementById("level_number");
   const level_name_el = document.getElementById("level_name");
   const prev_btn = document.getElementById("prev_level");
   const next_btn = document.getElementById("next_level");
 
-  // ---------- Renderer, cameras, lights ----------
+  // ---------- Procedural textures ----------
+  // A tiny seeded random generator, so every level looks the same each visit
+  let seed = 7;
+  function rnd() {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  }
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  function shade(hex, amount) {
+    const n = parseInt(hex.slice(1), 16);
+    const c = (v) => Math.max(0, Math.min(255, Math.round(v + amount)));
+    return `rgb(${c(n >> 16)},${c((n >> 8) & 255)},${c(n & 255)})`;
+  }
+
+  function make_texture(draw) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 128;
+    draw(canvas.getContext("2d"), 128);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.magFilter = THREE.NearestFilter;
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    return texture;
+  }
+
+  function stone_texture(cfg) {
+    return make_texture((g, s) => {
+      g.fillStyle = cfg.base;
+      g.fillRect(0, 0, s, s);
+      for (let i = 0; i < 900; i++) {
+        g.fillStyle = shade(cfg.base, (rnd() - 0.5) * cfg.vary * 2);
+        const r = 1 + rnd() * 4;
+        g.fillRect(rnd() * s, rnd() * s, r, r);
+      }
+      g.strokeStyle = cfg.crack || cfg.mortar;
+      g.lineWidth = 1.5;
+      for (let k = 0; k < 3; k++) {
+        let x = rnd() * s, y = rnd() * s;
+        g.beginPath();
+        g.moveTo(x, y);
+        for (let j = 0; j < 5; j++) {
+          x += (rnd() - 0.5) * 40;
+          y += (rnd() - 0.5) * 40;
+          g.lineTo(x, y);
+        }
+        g.stroke();
+      }
+      g.strokeStyle = "rgba(0,0,0,.45)";
+      g.lineWidth = 5;
+      g.strokeRect(0, 0, s, s);
+    });
+  }
+
+  function brick_texture(cfg) {
+    return make_texture((g, s) => {
+      g.fillStyle = cfg.mortar;
+      g.fillRect(0, 0, s, s);
+      const rows = 6, h = s / rows;
+      for (let r = 0; r < rows; r++) {
+        const offset = r % 2 ? 0 : 32;
+        for (let x = -offset; x < s; x += 64) {
+          g.fillStyle = shade(cfg.base, (rnd() - 0.5) * cfg.vary * 2);
+          g.fillRect(x + 2, r * h + 2, 60, h - 4);
+          for (let i = 0; i < 40; i++) {
+            g.fillStyle = shade(cfg.base, (rnd() - 0.5) * cfg.vary * 3);
+            g.fillRect(x + 2 + rnd() * 58, r * h + 2 + rnd() * (h - 6), 2, 2);
+          }
+        }
+      }
+    });
+  }
+
+  // Textures and materials are made once and shared by every level
+  seed = 7;
+  const floor_materials = [0, 1, 2].map(() =>
+    new THREE.MeshStandardMaterial({ map: stone_texture(THEME.floor), roughness: 0.95 })
+  );
+  const wall_side_texture = brick_texture(THEME.wall);
+  wall_side_texture.repeat.set(1, 3);   // walls are about 3 tiles tall
+  const wall_side = new THREE.MeshStandardMaterial({ map: wall_side_texture, roughness: 1 });
+  const wall_top = new THREE.MeshStandardMaterial({ map: stone_texture(THEME.wall), roughness: 1 });
+  const wall_materials = [wall_side, wall_side, wall_top, wall_side, wall_side, wall_side];
+
+  // ---------- Renderer, cameras, scenes ----------
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   view.appendChild(renderer.domElement);
 
   // Orthographic cameras = no perspective distortion, like the reference images
-  const game_camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
-  const select_camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+  const game_camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60);
+  const select_camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60);
 
-  function add_lights(scene) {
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x444455, 0.45));
-    const sun = new THREE.DirectionalLight(0xffffff, 0.6);
-    sun.position.set(6, 12, 4);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 });
-    scene.add(sun);
+  // Every scene gets the same moonlight, mist, lantern and dust
+  function make_atmosphere() {
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(THEME.background);
+    scene.fog = new THREE.Fog(THEME.fog.color, THEME.fog.near, THEME.fog.far);
+    scene.add(new THREE.HemisphereLight(THEME.sky.top, THEME.sky.bottom, THEME.sky.intensity));
+
+    const moon = new THREE.DirectionalLight(THEME.moon.color, THEME.moon.intensity);
+    moon.position.set(-5, 10, 3);
+    moon.castShadow = true;
+    moon.shadow.mapSize.set(1024, 1024);
+    Object.assign(moon.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 });
+    scene.add(moon);
+
+    const lantern = new THREE.PointLight(THEME.lantern.color, THEME.lantern.intensity, THEME.lantern.distance, 2);
+    lantern.castShadow = true;
+    lantern.shadow.mapSize.set(512, 512);
+    lantern.shadow.bias = -0.01;
+    scene.add(lantern);
+
+    const count = 140, positions = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = (rnd() - 0.5) * 7;
+      positions[i * 3 + 1] = rnd() * 3.5;
+      positions[i * 3 + 2] = (rnd() - 0.5) * 7;
+    }
+    const dust_geometry = new THREE.BufferGeometry();
+    dust_geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    const dust = new THREE.Points(dust_geometry, new THREE.PointsMaterial({
+      color: THEME.dust, size: 0.04, transparent: true, opacity: 0.6, depthWrite: false,
+    }));
+    scene.add(dust);
+
+    return { scene, lantern, dust, lantern_strength: THEME.lantern.intensity };
   }
 
-  const game_scene = new THREE.Scene();
-  game_scene.background = new THREE.Color(GAME_BACKGROUND);
-  add_lights(game_scene);
+  const game_world = make_atmosphere();
+  const select_world = make_atmosphere();
 
-  const select_scene = new THREE.Scene();   // transparent, so the CSS sunset shows through
-  add_lights(select_scene);
+  // Lantern flicker and drifting dust, shared by both screens
+  function animate_atmosphere(world, t) {
+    const flicker = 0.85 + Math.sin(t * 11) * 0.05 + Math.sin(t * 23.7) * 0.04 + Math.sin(t * 5.3) * 0.06;
+    world.lantern.intensity = world.lantern_strength * flicker;
+
+    const p = world.dust.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      let y = p.getY(i) + 0.002;
+      if (y > 3.5) y = 0;
+      p.setY(i, y);
+      p.setX(i, p.getX(i) + Math.sin(t + i) * 0.0008);
+    }
+    p.needsUpdate = true;
+  }
 
   // ---------- Building a level from its map ----------
-
-  const tile_light = new THREE.MeshStandardMaterial({ color: 0xe6e3dc, roughness: 0.9 });
-  const tile_dark = new THREE.MeshStandardMaterial({ color: 0xd2cec5, roughness: 0.9 });
-  const floor_geometry = new THREE.BoxGeometry(TILE_SIZE - TILE_GAP, TILE_HEIGHT, TILE_SIZE - TILE_GAP);
-  const tower_geometry = new THREE.BoxGeometry(TILE_SIZE - TILE_GAP, TILE_HEIGHT + TOWER_HEIGHT, TILE_SIZE - TILE_GAP);
 
   // Reads a level's text map into a grid the game can query
   function parse_level(level) {
@@ -96,36 +226,67 @@
     return new THREE.Vector3((x - offset) * TILE_SIZE, 0, (z - offset) * TILE_SIZE);
   }
 
-  // Builds the 3D blocks for a level; used both in-game and for the select preview
+  // Builds the 3D level; used both in-game and for the select preview
   function build_level_mesh(grid) {
+    seed = 7;
     const group = new THREE.Group();
+
     for (let z = 0; z < grid.size; z++) {
       for (let x = 0; x < grid.size; x++) {
-        const tall = grid.is_tower(x, z);
-        const tile = new THREE.Mesh(tall ? tower_geometry : floor_geometry, (x + z) % 2 ? tile_dark : tile_light);
-        tile.position.copy(tile_to_world(x, z, grid.size));
-        tile.position.y = tall ? (TOWER_HEIGHT - TILE_HEIGHT) / 2 : -TILE_HEIGHT / 2;
-        tile.castShadow = true;
-        tile.receiveShadow = true;
+        const p = tile_to_world(x, z, grid.size);
+
+        if (grid.is_tower(x, z)) {
+          const h = TILE_HEIGHT + TOWER_HEIGHT + (rnd() - 0.5) * 0.25;
+          const wall = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE - TILE_GAP, h, TILE_SIZE - TILE_GAP), wall_materials);
+          wall.position.set(p.x, h / 2 - TILE_HEIGHT, p.z);
+          wall.castShadow = wall.receiveShadow = true;
+          group.add(wall);
+          continue;
+        }
+
+        // floor tiles sit slightly uneven and are randomly turned, like old flagstones
+        const jitter = (rnd() - 0.5) * 0.08;
+        const tile = new THREE.Mesh(
+          new THREE.BoxGeometry(TILE_SIZE - TILE_GAP, TILE_HEIGHT, TILE_SIZE - TILE_GAP),
+          floor_materials[(x * 7 + z * 3) % 3]
+        );
+        tile.position.set(p.x, -TILE_HEIGHT / 2 + jitter, p.z);
+        tile.rotation.y = Math.floor(rnd() * 4) * Math.PI / 2;
+        tile.castShadow = tile.receiveShadow = true;
         group.add(tile);
+
+        if (rnd() < 0.35) {
+          const rubble = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.1), floor_materials[0]);
+          rubble.position.set(p.x + (rnd() - 0.5) * 0.7, jitter + 0.04, p.z + (rnd() - 0.5) * 0.7);
+          rubble.rotation.y = rnd() * 3;
+          rubble.castShadow = true;
+          group.add(rubble);
+        }
       }
     }
+
+    // faint teal glow seeping up through the gaps between tiles
+    const glow = new THREE.Mesh(
+      new THREE.PlaneGeometry(grid.size, grid.size),
+      new THREE.MeshBasicMaterial({ color: THEME.gap_glow.color, transparent: true, opacity: THEME.gap_glow.opacity })
+    );
+    glow.rotation.x = -Math.PI / 2;
+    glow.position.y = -0.35;
+    group.add(glow);
+
     return group;
   }
 
-  // A dark mystery block for levels that aren't ready yet
+  // A sealed stone block for levels that aren't ready yet
   function build_locked_mesh() {
     const group = new THREE.Group();
-    const block = new THREE.Mesh(
-      new THREE.BoxGeometry(4, 2.4, 4),
-      new THREE.MeshStandardMaterial({ color: 0x2a2233, roughness: 0.7 })
-    );
+    const block = new THREE.Mesh(new THREE.BoxGeometry(4, 2.4, 4), wall_materials);
     block.position.y = 0.7;
     block.castShadow = true;
     group.add(block);
     const edges = new THREE.LineSegments(
       new THREE.EdgesGeometry(block.geometry),
-      new THREE.LineBasicMaterial({ color: 0xff3d9a })
+      new THREE.LineBasicMaterial({ color: THEME.locked_edge, transparent: true, opacity: 0.5 })
     );
     edges.position.copy(block.position);
     group.add(edges);
@@ -140,12 +301,18 @@
   let slide_from = 0;
   let slide_start = -Infinity;
 
+  // the select screen's lantern hangs just in front of the floating level,
+  // a little brighter so the level reads clearly
+  select_world.lantern.position.set(1.6, 2.4, 2.6);
+  select_world.lantern.distance = 8;
+  select_world.lantern_strength = 2.8;
+
   function show_preview(direction) {
-    if (preview) select_scene.remove(preview);
+    if (preview) select_world.scene.remove(preview);
     const level = LEVELS[selected];
     preview = level.locked ? build_locked_mesh() : build_level_mesh(parse_level(level));
     preview.scale.setScalar(PREVIEW_SCALE);
-    select_scene.add(preview);
+    select_world.scene.add(preview);
 
     level_number_el.textContent = "Level " + (selected + 1);
     level_name_el.textContent = level.name;
@@ -167,7 +334,6 @@
   function show_select() {
     screen = "select";
     document.body.dataset.screen = "select";
-    renderer.setClearColor(0x000000, 0);
     show_preview(0);
   }
 
@@ -178,11 +344,11 @@
   const player = { x: 0, z: 0 };
 
   const player_mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(PLAYER_SIZE, PLAYER_SIZE, PLAYER_SIZE),
-    new THREE.MeshStandardMaterial({ color: 0x4a7fd6, roughness: 0.6 })
+    new THREE.BoxGeometry(PLAYER_SIZE, PLAYER_SIZE * 1.1, PLAYER_SIZE),
+    new THREE.MeshStandardMaterial({ color: THEME.player.color, emissive: THEME.player.emissive, roughness: 0.8 })
   );
   player_mesh.castShadow = true;
-  game_scene.add(player_mesh);
+  game_world.scene.add(player_mesh);
 
   // Outline: a slightly bigger copy drawn from the inside ("inverted hull"),
   // so only a thin yellow rim shows around the player's silhouette
@@ -199,7 +365,7 @@
 
   function player_world(x, z) {
     const p = tile_to_world(x, z, grid.size);
-    p.y = PLAYER_SIZE / 2;
+    p.y = PLAYER_SIZE * 0.55;
     return p;
   }
 
@@ -207,10 +373,10 @@
     const level = LEVELS[index];
     if (level.locked) return;
 
-    if (level_group) game_scene.remove(level_group);
+    if (level_group) game_world.scene.remove(level_group);
     grid = parse_level(level);
     level_group = build_level_mesh(grid);
-    game_scene.add(level_group);
+    game_world.scene.add(level_group);
 
     player.x = grid.spawn.x;
     player.z = grid.spawn.z;
@@ -222,7 +388,6 @@
     set_mode("camera");
     screen = "game";
     document.body.dataset.screen = "game";
-    renderer.setClearColor(GAME_BACKGROUND, 1);
   }
 
   // ---------- Camera rotation ----------
@@ -382,26 +547,32 @@
   }
 
   function frame(now) {
+    const t = now / 1000;
+
     if (screen === "select") {
-      const t = now / 1000;
       const st = Math.min(1, (now - slide_start) / SLIDE_DURATION);
       preview.position.x = slide_from * (1 - ease_out(st));
       preview.position.y = Math.sin(t * BOB_SPEED) * BOB_HEIGHT;
       preview.rotation.y = t * SPIN_SPEED;
+      animate_atmosphere(select_world, t);
       place_camera(select_camera, 45, 28);
-      renderer.render(select_scene, select_camera);
+      renderer.render(select_world.scene, select_camera);
     } else {
       if (yaw !== target_yaw) {
-        const t = Math.min(1, (now - turn_start) / TURN_DURATION);
-        yaw = turn_from + (target_yaw - turn_from) * ease_in_out(t);
-        if (t === 1) yaw = target_yaw;
+        const tt = Math.min(1, (now - turn_start) / TURN_DURATION);
+        yaw = turn_from + (target_yaw - turn_from) * ease_in_out(tt);
+        if (tt === 1) yaw = target_yaw;
       }
       place_camera(game_camera, yaw, CAMERA_PITCH);
 
       const mt = Math.min(1, (now - move_start) / MOVE_DURATION);
       player_mesh.position.lerpVectors(player_from, player_to, ease_in_out(mt));
 
-      renderer.render(game_scene, game_camera);
+      // the lantern travels with the player
+      game_world.lantern.position.set(player_mesh.position.x, 0.95, player_mesh.position.z);
+      animate_atmosphere(game_world, t);
+
+      renderer.render(game_world.scene, game_camera);
     }
     requestAnimationFrame(frame);
   }
