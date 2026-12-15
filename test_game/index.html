@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test Game</title>
+<meta name="claude:search" content="A 3D isometric tile game prototype. A small 5 by 5 board of grey stone tiles floats on a dark background, seen from above at an angle, and the camera turns around it in 90 degree steps with A and D or the arrow keys.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chewy&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a id="back" href="../index.html">&#8592; Back</a>
+<div id="view"></div>
+<p id="hint">A / D or &#8592; / &#8594; to turn the camera</p>
+<div id="pad">
+  <button data-turn="left" aria-label="Turn left">&#8634;</button>
+  <button data-turn="right" aria-label="Turn right">&#8635;</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

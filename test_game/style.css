@@ -1,0 +1,76 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #1c1b22;
+  color: #fff;
+  overflow: hidden;
+}
+
+body {
+  font: 400 18px/1.2 "Chewy", system-ui, sans-serif;
+}
+
+#view {
+  position: absolute;
+  inset: 0;
+}
+
+#view canvas {
+  display: block;
+}
+
+#back {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  padding: 8px 16px;
+  color: #fff;
+  border: 2px solid #fff;
+  text-decoration: none;
+  z-index: 2;
+}
+
+#back:hover {
+  background: #fff;
+  color: #000;
+}
+
+#hint {
+  position: absolute;
+  bottom: 16px;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* On-screen turn buttons, only shown on touch screens */
+#pad {
+  display: none;
+  position: absolute;
+  bottom: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 16px;
+}
+
+#pad button {
+  width: 64px;
+  height: 64px;
+  font-size: 30px;
+  background: transparent;
+  color: #fff;
+  border: 2px solid #fff;
+  touch-action: manipulation;
+}
+
+@media (pointer: coarse) {
+  #pad { display: flex; }
+}
+
+a:focus-visible, button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
