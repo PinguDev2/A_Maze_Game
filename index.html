@@ -3,40 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>A Maze Game</title>
-<meta name="claude:search" content="A black and white maze game. The player is a square that starts in a small room in the middle of a random 32 by 32 maze and moves with WASD or the arrow keys, seeing only the tiles right next to them. A timer counts up until they reach the chequered exit, and the best time is kept.">
+<title>My Games</title>
+<meta name="claude:search" content="A black and white games menu page titled My Games, with large white buttons that open small browser games such as a maze game. A simple game launcher or arcade home screen.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chewy&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main id="stage">
-  <div id="timer">0:00</div>
-  <div id="best"></div>
-  <button id="start">Start</button>
-  <div id="board">
-    <canvas id="maze" aria-label="Maze"></canvas>
-  </div>
-  <p id="hint">Move with WASD or the arrow keys.<br>Find the way out.</p>
+<main>
+  <h1>My Games:</h1>
+  <nav class="games">
+    <a class="game_btn" href="maze_game/index.html">Maze Game</a>
+    <button class="game_btn" type="button">Test Game</button>
+  </nav>
 </main>
-
-<div id="pad" aria-label="Movement controls">
-  <button data-dir="up" aria-label="Up">&#9650;</button>
-  <button data-dir="left" aria-label="Left">&#9664;</button>
-  <button data-dir="down" aria-label="Down">&#9660;</button>
-  <button data-dir="right" aria-label="Right">&#9654;</button>
-</div>
-
-<div id="win" hidden>
-  <div class="card">
-    <h1>You escaped!</h1>
-    <p id="win_time"></p>
-    <p id="win_best"></p>
-    <button id="again">New maze</button>
-  </div>
-</div>
-
-<script src="game.js"></script>
 </body>
 </html>
