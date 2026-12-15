@@ -4,19 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Test Game</title>
-<meta name="claude:search" content="A dark isometric dungeon crawler prototype in a cold catacomb style: blue-grey stone tiles and brick walls in moonlit mist, a pale lantern glow and drifting dust. A level select shows each level floating and slowly spinning with its number and name in carved serif lettering; in the level, Space switches between turning the camera in 90 degree steps and walking a small character with W A S D.">
+<meta name="claude:search" content="A dark isometric dungeon crawler prototype in a cold catacomb style: blue-grey stone tiles and brick walls in moonlit mist, a pale lantern glow and drifting dust. A level select shows each level floating and slowly spinning with its number and name in carved serif lettering; in the level, Space or a camera and player toggle on phones switches between turning the camera in 90 degree steps and walking a small character.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Crimson+Pro:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css?v=202612151935">
+<link rel="stylesheet" href="style.css?v=202612151940">
 </head>
 <body data-screen="select" data-mode="camera">
 <div id="view"></div>
 
 <!-- Atmosphere overlays drawn over the 3D view -->
-<div id="tint"></div>
-<div id="vignette"></div>
-<div id="grain"></div>
+<div id="fx">
+  <div id="tint"></div>
+  <div id="vignette"></div>
+  <div id="grain"></div>
+</div>
 
 <a id="back" class="only_select" href="../index.html">&#8592; Back</a>
 <button id="back_game" class="only_game" type="button">&#8592; Levels</button>
@@ -44,18 +46,31 @@
   <p class="hint small">Space to switch between camera and player &middot; Esc for levels</p>
 </div>
 
-<div id="pad" class="only_game">
-  <button class="only_camera" data-turn="left" aria-label="Turn camera left">&#8634;</button>
-  <button class="only_camera" data-turn="right" aria-label="Turn camera right">&#8635;</button>
-  <button class="only_player" data-move="up" aria-label="Move up">&#9650;</button>
-  <button class="only_player" data-move="left" aria-label="Move left">&#9664;</button>
-  <button class="only_player" data-move="down" aria-label="Move down">&#9660;</button>
-  <button class="only_player" data-move="right" aria-label="Move right">&#9654;</button>
-  <button id="switch" aria-label="Switch between camera and player">Switch</button>
+<!-- Touch controls (phones and tablets only) -->
+<div id="touch" class="only_game">
+  <div id="touch_camera" class="only_camera">
+    <button class="big_btn" data-turn="left" aria-label="Turn camera left">&#8634;</button>
+    <button class="big_btn" data-turn="right" aria-label="Turn camera right">&#8635;</button>
+  </div>
+  <!-- Arrows point the way the player moves on screen (the board is seen at an angle) -->
+  <div id="touch_player" class="only_player">
+    <button class="dir_btn nw" data-move="left" aria-label="Move up-left">&#8598;</button>
+    <button class="dir_btn ne" data-move="up" aria-label="Move up-right">&#8599;</button>
+    <button class="dir_btn sw" data-move="down" aria-label="Move down-left">&#8601;</button>
+    <button class="dir_btn se" data-move="right" aria-label="Move down-right">&#8600;</button>
+  </div>
+  <div id="mode_bar" role="group" aria-label="Control">
+    <button class="mode_btn" data-set-mode="camera" aria-label="Control the camera">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>
+    </button>
+    <button class="mode_btn" data-set-mode="player" aria-label="Control the player">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="6" r="3"/><path d="M12 9v6M7 12h10M12 15l-4 6M12 15l4 6"/></svg>
+    </button>
+  </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="levels.js?v=202612151935"></script>
-<script src="game.js?v=202612151935"></script>
+<script src="levels.js?v=202612151940"></script>
+<script src="game.js?v=202612151940"></script>
 </body>
 </html>

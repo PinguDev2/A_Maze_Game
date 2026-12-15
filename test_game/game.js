@@ -22,6 +22,7 @@
   const CAMERA_DISTANCE = 20;
   const VIEW_PADDING = 1.9;      // how much empty space around the map
   const VIEW_LIFT = 0.9;         // nudges the board up so it clears the controls text
+  const PORTRAIT_LIFT = 2.6;     // bigger nudge on phones, where touch controls sit below
   const TURN_DURATION = 450;     // ms for one 90-degree camera turn
   const MOVE_DURATION = 140;     // ms for the player to slide one tile
   const PLAYER_SIZE = 0.5;
@@ -514,13 +515,33 @@
   document.getElementById("play_btn").addEventListener("click", () => start_level(selected));
   document.getElementById("back_game").addEventListener("click", show_select);
 
+  // ---------- Touch controls ----------
+
   document.querySelectorAll("[data-turn]").forEach((btn) => {
     btn.addEventListener("click", () => turn(btn.dataset.turn));
   });
-  document.querySelectorAll("[data-move]").forEach((btn) => {
-    btn.addEventListener("click", () => move(btn.dataset.move));
+
+  document.querySelectorAll("[data-set-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => set_mode(btn.dataset.setMode));
   });
-  document.getElementById("switch").addEventListener("click", toggle_mode);
+
+  // Direction buttons repeat while held, like holding a key
+  const HOLD_DELAY = 260;     // ms before repeating starts
+  const HOLD_REPEAT = 170;    // ms between repeated steps
+  document.querySelectorAll("[data-move]").forEach((btn) => {
+    let delay_timer = null, repeat_timer = null;
+    const stop = () => { clearTimeout(delay_timer); clearInterval(repeat_timer); };
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      move(btn.dataset.move);
+      stop();
+      delay_timer = setTimeout(() => {
+        repeat_timer = setInterval(() => move(btn.dataset.move), HOLD_REPEAT);
+      }, HOLD_DELAY);
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => btn.addEventListener(ev, stop));
+    btn.addEventListener("contextmenu", (e) => e.preventDefault());
+  });
 
   // Buttons keep focus after a click, which would make Space press them again;
   // dropping focus keeps Space for the game
@@ -542,7 +563,9 @@
 
   function resize() {
     renderer.setSize(view.clientWidth, view.clientHeight);
-    fit_camera(game_camera, 5, VIEW_LIFT);
+    // on tall phone screens, lift the board higher to make room for the touch controls
+    const portrait = view.clientHeight > view.clientWidth;
+    fit_camera(game_camera, 5, portrait ? PORTRAIT_LIFT : VIEW_LIFT);
     fit_camera(select_camera, 5, 0.3);
   }
 
