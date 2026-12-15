@@ -1,5 +1,8 @@
 :root {
   --active: rgba(255, 226, 120, 0.85);   /* faint yellow used to show what you control */
+  --neon_green: #b8ff3c;
+  --neon_pink: #ff3d9a;
+  --neon_cyan: #6ff3ff;
 }
 
 html, body {
@@ -14,10 +17,17 @@ body {
   font: 400 18px/1.2 "Chewy", system-ui, sans-serif;
 }
 
-/* Show only the parts for the current control mode */
-body.mode_camera .only_player,
-body.mode_player .only_camera {
+/* Show only the parts for the current screen and control mode */
+body[data-screen="select"] .only_game,
+body[data-screen="game"] .only_select,
+body[data-mode="camera"] .only_player,
+body[data-mode="player"] .only_camera {
   display: none !important;
+}
+
+/* Retro sunset background behind the level select */
+body[data-screen="select"] {
+  background: linear-gradient(#2a0f45 0%, #6b1d6e 45%, #d2456b 75%, #f19a45 100%);
 }
 
 #view {
@@ -29,21 +39,129 @@ body.mode_player .only_camera {
   display: block;
 }
 
-#back {
+#back, #back_game {
   position: absolute;
   top: 16px;
   left: 16px;
   padding: 8px 16px;
+  font: inherit;
   color: #fff;
+  background: transparent;
   border: 2px solid #fff;
   text-decoration: none;
-  z-index: 2;
+  cursor: pointer;
+  z-index: 3;
 }
 
-#back:hover {
+#back:hover, #back_game:hover {
   background: #fff;
   color: #000;
 }
+
+/* ---------- Level select ---------- */
+
+#select_ui {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+#scanlines {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(rgba(0, 0, 0, 0.18) 0 2px, transparent 2px 4px);
+  mix-blend-mode: multiply;
+}
+
+#level_number, #level_name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-family: "Bungee", "Chewy", sans-serif;
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  transform: skewX(-8deg);
+}
+
+#level_number {
+  top: 9%;
+  font-size: clamp(32px, 6vw, 64px);
+  color: var(--neon_green);
+  text-shadow: 3px 3px 0 #1a3a00, 0 0 18px rgba(184, 255, 60, 0.6);
+  animation: flicker 3s infinite;
+}
+
+#level_name {
+  bottom: 17%;
+  font-size: clamp(36px, 7vw, 76px);
+  color: var(--neon_cyan);
+  text-shadow: 4px 4px 0 var(--neon_pink), 0 0 22px rgba(111, 243, 255, 0.55);
+}
+
+#level_name.locked {
+  color: #9a8aa8;
+  text-shadow: 3px 3px 0 #3a2848;
+}
+
+@keyframes flicker {
+  0%, 92%, 100% { opacity: 1; }
+  94% { opacity: 0.6; }
+  96% { opacity: 1; }
+  97% { opacity: 0.75; }
+}
+
+.arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 64px;
+  height: 64px;
+  font-size: 30px;
+  color: #fff;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  text-shadow: 0 0 12px rgba(255, 255, 255, 0.6);
+}
+
+.arrow:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+#prev_level { left: 6%; }
+#next_level { right: 6%; }
+
+#select_hint {
+  position: absolute;
+  bottom: 7%;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  opacity: 0.85;
+}
+
+#play_btn {
+  display: none;
+  position: absolute;
+  bottom: 9%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 36px;
+  font: inherit;
+  font-size: 24px;
+  color: #000;
+  background: #fff;
+  border: 0;
+  pointer-events: auto;
+}
+
+/* ---------- In-level controls ---------- */
 
 #controls {
   position: absolute;
@@ -119,9 +237,15 @@ body.mode_player .only_camera {
 
 @media (pointer: coarse) {
   #pad { display: flex; }
+  #play_btn { display: block; }
+  #select_hint { display: none; }
 }
 
 a:focus-visible, button:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #level_number { animation: none; }
 }

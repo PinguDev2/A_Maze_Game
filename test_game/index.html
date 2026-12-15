@@ -4,17 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Test Game</title>
-<meta name="claude:search" content="A 3D isometric tile game prototype. A 5 by 5 board of grey stone tiles with a tall 3 by 3 block in the middle floats on a dark background. Space switches between turning the camera in 90 degree steps with A and D or the arrow keys, and moving a small blue character around the ring of tiles with W A S D.">
+<meta name="claude:search" content="A 3D isometric tile game prototype with a retro neon level select screen. Each level floats and spins above a purple to orange gradient with scanlines, with its number and name in chunky lettering; arrows browse levels and Space starts one. In the level, Space switches between turning the camera in 90 degree steps and moving a small blue character with W A S D around a tall stone block.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chewy&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Chewy&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
-<body class="mode_camera">
-<a id="back" href="../index.html">&#8592; Back</a>
+<body data-screen="select" data-mode="camera">
+<a id="back" class="only_select" href="../index.html">&#8592; Back</a>
+<button id="back_game" class="only_game" type="button">&#8592; Levels</button>
 <div id="view"></div>
 
-<div id="controls">
+<!-- Level select screen -->
+<div id="select_ui" class="only_select">
+  <div id="scanlines"></div>
+  <h1 id="level_number">Level 1</h1>
+  <button id="prev_level" class="arrow" aria-label="Previous level">&#9664;</button>
+  <button id="next_level" class="arrow" aria-label="Next level">&#9654;</button>
+  <h2 id="level_name">Tutorial</h2>
+  <p id="select_hint">&#8592; / &#8594; to choose &middot; Space to play</p>
+  <button id="play_btn" type="button">Play</button>
+</div>
+
+<!-- In-level controls -->
+<div id="controls" class="only_game">
   <div id="camera_icon" class="only_camera" aria-hidden="true">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
       <path d="M3 8h4l2-3h6l2 3h4v11H3z"/>
@@ -23,10 +36,10 @@
   </div>
   <p id="hint_camera" class="hint only_camera">A / D or &#8592; / &#8594; to turn the camera</p>
   <p id="hint_player" class="hint only_player">W / A / S / D to move</p>
-  <p class="hint small">Space to switch between camera and player</p>
+  <p class="hint small">Space to switch between camera and player &middot; Esc for levels</p>
 </div>
 
-<div id="pad">
+<div id="pad" class="only_game">
   <button class="only_camera" data-turn="left" aria-label="Turn camera left">&#8634;</button>
   <button class="only_camera" data-turn="right" aria-label="Turn camera right">&#8635;</button>
   <button class="only_player" data-move="up" aria-label="Move up">&#9650;</button>
@@ -37,6 +50,7 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="levels.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
