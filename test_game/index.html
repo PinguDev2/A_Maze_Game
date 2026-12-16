@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Test Game</title>
-<meta name="claude:search" content="A dark isometric dungeon crawler prototype in a cold catacomb style: blue-grey stone tiles and brick walls in moonlit mist, a pale lantern glow and drifting dust. A level select shows each level floating and slowly spinning with its number and name in carved serif lettering; in the level, Space or a camera and player toggle on phones switches between turning the camera in 90 degree steps and walking a small character.">
+<meta name="claude:search" content="A dark isometric dungeon crawler prototype in a cold catacomb style: blue-grey stone tiles and brick walls in moonlit mist, a pale lantern glow and drifting dust. A level select shows each level floating and slowly spinning with its number and name in carved serif lettering; in the level, Space or a camera and player toggle on phones switches between turning the camera in 90 degree steps and walking a small blocky adventurer. A debug panel switches between three adventurer designs and four dungeon moods: torchlit crypt, cold catacomb, ember depths and ink and lantern.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Crimson+Pro:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css?v=202612151940">
+<link rel="stylesheet" href="style.css?v=202612160023">
 </head>
 <body data-screen="select" data-mode="camera">
 <div id="view"></div>
@@ -46,6 +46,19 @@
   <p class="hint small">Space to switch between camera and player &middot; Esc for levels</p>
 </div>
 
+<!-- Debug tools (for testing designs) -->
+<button id="debug_btn" type="button" aria-expanded="false" aria-controls="debug_panel">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9V7a3 3 0 0 1 6 0v2"/><rect x="7" y="9" width="10" height="11" rx="5"/><path d="M12 13v7M3 13h4M17 13h4M4 7l3 3M20 7l-3 3M4 20l3-3M20 20l-3-3"/></svg>
+  Debug
+</button>
+<div id="debug_panel" hidden>
+  <h3>Character</h3>
+  <div id="debug_characters" class="debug_options"></div>
+  <h3>Art style</h3>
+  <div id="debug_styles" class="debug_options"></div>
+  <p class="debug_note">` toggles this panel</p>
+</div>
+
 <!-- Touch controls (phones and tablets only) -->
 <div id="touch" class="only_game">
   <div id="touch_camera" class="only_camera">
@@ -70,7 +83,9 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="levels.js?v=202612151940"></script>
-<script src="game.js?v=202612151940"></script>
+<script src="levels.js?v=202612160023"></script>
+<script src="styles.js?v=202612160023"></script>
+<script src="characters.js?v=202612160023"></script>
+<script src="game.js?v=202612160023"></script>
 </body>
 </html>

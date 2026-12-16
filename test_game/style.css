@@ -59,13 +59,13 @@ body[data-mode="player"] .only_camera {
 
 #tint {
   inset: 0;
-  background: rgba(40, 90, 130, 0.35);
+  background: var(--tint, rgba(40, 90, 130, 0.35));
   mix-blend-mode: soft-light;
 }
 
 #vignette {
   inset: 0;
-  background: radial-gradient(ellipse at 50% 48%, transparent 38%, rgba(0, 0, 0, 0.78) 100%);
+  background: radial-gradient(ellipse at 50% 48%, transparent 38%, rgba(0, 0, 0, var(--vig, 0.78)) 100%);
 }
 
 #grain {
@@ -136,7 +136,7 @@ body[data-mode="player"] .only_camera {
   font-size: clamp(36px, 6.5vw, 72px);
   letter-spacing: 0.12em;
   color: var(--frost);
-  text-shadow: 0 0 24px var(--frost_glow), 0 3px 0 #000;
+  text-shadow: 0 0 24px color-mix(in srgb, var(--frost) 45%, transparent), 0 3px 0 #000;
   animation: breathe 5s ease-in-out infinite;
 }
 
@@ -340,6 +340,103 @@ body[data-mode="player"] .mode_btn[data-set-mode="player"] {
 .hint {
   max-width: calc(100vw - 32px);
   text-align: center;
+}
+
+
+/* ---------- Debug tools ---------- */
+
+#debug_btn {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  font: 500 14px/1 "Cinzel", serif;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px dashed rgba(221, 231, 234, 0.4);
+  cursor: pointer;
+  z-index: 4;
+}
+
+#debug_btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+#debug_btn[aria-expanded="true"] {
+  border-style: solid;
+  border-color: var(--frost);
+  color: var(--frost);
+}
+
+#debug_panel {
+  position: absolute;
+  left: 16px;
+  bottom: 68px;
+  width: min(300px, calc(100vw - 32px));
+  padding: 12px 14px 10px;
+  background: rgba(6, 10, 14, 0.9);
+  border: 1px solid rgba(221, 231, 234, 0.25);
+  z-index: 4;
+}
+
+#debug_panel h3 {
+  margin: 0 0 6px;
+  font: 700 13px/1.2 "Cinzel", serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(221, 231, 234, 0.7);
+}
+
+.debug_options {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.debug_options button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 10px;
+  text-align: left;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(221, 231, 234, 0.15);
+  cursor: pointer;
+}
+
+.debug_options button[style]::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: var(--swatch);
+  flex: none;
+}
+
+.debug_options button[aria-pressed="true"] {
+  border-color: var(--active);
+  box-shadow: inset 0 0 0 1px var(--active);
+}
+
+.debug_note {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.55;
+}
+
+@media (pointer: coarse) {
+  #debug_btn { bottom: auto; top: 64px; }
+  #debug_panel { bottom: auto; top: 112px; }
+  .debug_note { display: none; }
 }
 
 a:focus-visible, button:focus-visible {
