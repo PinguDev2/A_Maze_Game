@@ -75,66 +75,58 @@
     }
   })();
 
-  // ---------- The giants ----------
-  // Huge black silhouettes on the east edge, far taller than the map, so they
-  // are always cut off at the top. They close in as the days pass.
+  // ---------- The horde ----------
+  // Stilt walkers stride across the back (a grey rank behind a solid one),
+  // with a mixed swarm of smaller monsters underneath. All are drawn from
+  // monsters.js. They are taller than the map, so their tops are always cut
+  // off. The whole crowd moves west as the days pass.
 
-  const random = make_random(42);
-  const GIANTS = [];
-  for (let layer = 0; layer < 2; layer++) {
-    const count = layer === 0 ? 8 : 7;
-    for (let i = 0; i < count; i++) {
-      GIANTS.push({
-        far: layer === 0,
-        offset: (layer === 0 ? 18 : 0) + i * (layer === 0 ? 30 : 36) + random() * 10,
-        height: layer === 0 ? 70 + random() * 25 : 95 + random() * 45,
-        feet: MAP_H + 2 + random() * 8 - (layer === 0 ? 10 : 0),
-        horns: 1 + Math.floor(random() * 3),
-        spikes: 3 + Math.floor(random() * 5),
-        phase: random() * 10,
-        speed: 0.6 + random() * 0.5,
-      });
+  const HORDE_RANKS = [
+    // grey stilt walkers, further back
+    { species: "tripod", scales: [0.9], gap: 0.85, feet: 56, look: "shade", halo: false, offset: 22, jitter: 2 },
+    // solid stilt walkers
+    { species: "tripod", gap: 0.85, feet: 62, look: "ink", halo: true, offset: 0, jitter: 2 },
+    // swarm, back row (grey)
+    { species: ["mantis", "crab", "wraith"], scales: [0.3, 0.26, 0.32], gap: 0.5, feet: 58, look: "shade", halo: false, offset: 10, jitter: 2 },
+    // swarm, front row (solid)
+    { species: ["crab", "wraith", "mantis", "behemoth"], scales: [0.34, 0.36, 0.38, 0.3], gap: 0.55, feet: 64, look: "ink", halo: true, offset: 0, jitter: 3 },
+  ];
+  const HORDE_DEPTH = 340;        // how far behind the front line the crowd reaches
+
+  const baked_cache = {};
+  function baked(id, scale) {
+    const key = id + scale;
+    return baked_cache[key] || (baked_cache[key] = bake_species(id, scale));
+  }
+
+  const HORDE = [];
+  (function build_horde() {
+    const random = make_random(33);
+    HORDE_RANKS.forEach((rank) => {
+      const kinds = [].concat(rank.species);
+      const scales = rank.scales || [1];
+      let x = rank.offset, i = 0;
+      while (x < HORDE_DEPTH) {
+        const b = baked(kinds[i % kinds.length], scales[i % scales.length]);
+        const look = rank.look === "alternate" ? (i % 2 ? "shade" : "ink") : rank.look;
+        const jitter = rank.jitter ? Math.round((random() - 0.5) * rank.jitter) : 0;
+        HORDE.push({ b, offset: x, feet: rank.feet + jitter, look, halo: rank.halo, phase: random() * 10 });
+        x += b.w * rank.gap;
+        i++;
+      }
+    });
+    // back ranks first; within a rank, the far (east) ones first
+    HORDE.sort((a, b) => a.feet - b.feet || b.offset - a.offset);
+  })();
+
+  function draw_horde(g, front_x, t) {
+    for (const m of HORDE) {
+      const x = front_x + m.offset;
+      if (x > MAP_W + 2) continue;
+      const frame = Math.floor(t * 3 + m.phase) % WALK_FRAMES;
+      const bob = Math.round(Math.abs(Math.sin(t * 1.5 + m.phase)));
+      draw_monster(g, m.b, x, m.feet + bob, frame, m.look, m.halo);
     }
-  }
-
-  // Body in a 40 x 100 design space, facing left (west): hunched, long arms, claws.
-  // Near giants get a thin paper outline so overlapping ones stay separate shapes.
-  function draw_giant(g, giant, front_x, t) {
-    if (!giant.far) draw_giant_shape(g, giant, front_x, t, PAPER, 1);
-    draw_giant_shape(g, giant, front_x, t, giant.far ? dither_pattern(g, 2, INK) : INK, 0);
-  }
-
-  function draw_giant_shape(g, giant, front_x, t, color, pad) {
-    const s = giant.height / 100;
-    const x0 = front_x + giant.offset;
-    const step = Math.sin(t * giant.speed + giant.phase);
-    const y0 = giant.feet - 100 * s + Math.abs(step) * 1.2;
-    const r = (x, y, w, h) => rect(g, x0 + x * s - pad, y0 + y * s - pad, Math.max(1, w * s) + pad * 2, Math.max(1, h * s) + pad * 2, color);
-    const width = Math.max(1, Math.round(s * 1.4));
-    const l = (ax, ay, bx, by) => {
-      line(g, x0 + ax * s - pad, y0 + ay * s - pad, x0 + bx * s - pad, y0 + by * s - pad, color, null, width + pad * 2);
-    };
-
-    // legs (stepping)
-    r(22, 62 + step, 8, 38 - step);
-    r(22, 94, 14, 6);
-    r(12, 64 - step, 9, 30 + step);
-    r(8, 92, 14, 8);
-    // body, hunch and head
-    r(12, 22, 22, 44);
-    r(18, 14, 16, 10);
-    r(10, 40, 8, 22);
-    r(4, 12, 14, 12);
-    r(1, 22, 11, 4);
-    // horns
-    for (let h = 0; h < giant.horns; h++) l(8 + h * 5, 12, 12 + h * 7, 2 - h * 2);
-    // back spikes
-    for (let k = 0; k < giant.spikes; k++) r(33, 20 + k * 7, 5 + (k % 2) * 3, 2);
-    // arms reach forward, swaying
-    const sway = Math.sin(t * giant.speed * 1.3 + giant.phase) * 3;
-    r(4, 30, 12, 6);
-    r(0 + sway * 0.3, 34, 8, 22);
-    for (let c = 0; c < 3; c++) l(1 + sway * 0.3, 56 + c * 3, -6 + sway, 55 + c * 4);
   }
 
   function horde_front(day) {
@@ -179,10 +171,8 @@
       }
     }
 
-    // the giants, behind the player
-    const front = horde_front(state.shown_day);
-    GIANTS.filter((g) => g.far).forEach((g) => draw_giant(map, g, front, t));
-    GIANTS.filter((g) => !g.far).forEach((g) => draw_giant(map, g, front, t));
+    // the horde, behind the player
+    draw_horde(map, horde_front(state.shown_day), t);
 
     // places
     for (const n of NODES) {
