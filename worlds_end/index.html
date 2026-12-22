@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World's End</title>
+<meta name="claude:search" content="A black and white pixel-art story game set in the 1800s. A paper map across the top shows roads from your cabin west to an island called Paradise, with enormous dark silhouettes of giants closing in from the east. Below, a chalk-on-black scene shows where you are, starting in a log-cabin bedroom where you gather belongings, with story text and choices that can cost precious days.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap">
+<link rel="stylesheet" href="style.css?v=202612222318">
+</head>
+<body>
+<header id="top_bar">
+  <a id="back" href="../index.html">&#8592; Back</a>
+  <h1>World&#8217;s End</h1>
+  <div id="day" aria-live="polite">Day 0 of 30</div>
+</header>
+
+<section id="map_wrap" aria-label="Map">
+  <div id="map_frame">
+    <canvas id="map"></canvas>
+    <span id="paradise_label">PARADISE</span>
+  </div>
+</section>
+
+<main id="bottom">
+  <div id="scene_wrap">
+    <canvas id="scene" aria-label="Scene"></canvas>
+  </div>
+  <aside id="panel">
+    <h2 id="place_name">Your cabin</h2>
+    <div id="story" aria-live="polite"></div>
+    <div id="choices"></div>
+    <p id="hint"></p>
+    <div id="satchel_row"><span>Satchel</span> <span id="satchel">Empty</span></div>
+  </aside>
+</main>
+
+<div id="ending" hidden>
+  <div class="card">
+    <h2></h2>
+    <p></p>
+    <button id="restart" type="button">Begin again</button>
+  </div>
+</div>
+
+<script src="pixel.js?v=202612222318"></script>
+<script src="world_map.js?v=202612222318"></script>
+<script src="scenes.js?v=202612222318"></script>
+<script src="game.js?v=202612222318"></script>
+</body>
+</html>
