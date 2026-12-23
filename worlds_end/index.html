@@ -8,12 +8,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap">
-<link rel="stylesheet" href="style.css?v=202612222343">
+<link rel="stylesheet" href="style.css?v=202612230047">
 </head>
 <body>
 <header id="top_bar">
   <a id="back" href="../index.html">&#8592; Back</a>
   <h1>World&#8217;s End</h1>
+  <button id="mute" type="button" aria-label="Mute music" aria-pressed="false">
+    <svg viewBox="0 0 16 16" width="32" height="32" shape-rendering="crispEdges" aria-hidden="true">
+      <path class="speaker" d="M2 6h3l4-4h1v12h-1l-4-4h-3z"/>
+      <path class="waves" d="M11 6h1v4h-1zM13 4h1v8h-1z"/>
+      <path class="cross" d="M9 5h2v1h1v1h1v-1h1v-1h2v2h-1v1h-1v2h1v1h1v2h-2v-1h-1v-1h-1v1h-1v1h-2v-2h1v-1h1v-2h-1v-1h-1z"/>
+    </svg>
+  </button>
   <div id="day" aria-live="polite">Day 0 of 30</div>
 </header>
 
@@ -45,10 +52,11 @@
   </div>
 </div>
 
-<script src="pixel.js?v=202612222343"></script>
-<script src="world_map.js?v=202612222343"></script>
-<script src="scenes.js?v=202612222343"></script>
-<script src="monsters.js?v=202612222343"></script>
-<script src="game.js?v=202612222343"></script>
+<script src="pixel.js?v=202612230047"></script>
+<script src="world_map.js?v=202612230047"></script>
+<script src="scenes.js?v=202612230047"></script>
+<script src="monsters.js?v=202612230047"></script>
+<script src="music.js?v=202612230047"></script>
+<script src="game.js?v=202612230047"></script>
 </body>
 </html>

@@ -238,3 +238,26 @@ a:focus-visible, button:focus-visible {
 #ending[hidden] {
   display: none;
 }
+
+/* ---------- Music mute button ---------- */
+
+#mute {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 32px;
+  padding: 0;
+  background: none;
+  border: 2px solid var(--paper);
+  cursor: pointer;
+}
+
+#mute:hover { background: #222; }
+
+#mute .speaker,
+#mute .waves { fill: var(--paper); }
+
+#mute .cross { fill: #e0352b; display: none; }
+
+#mute.muted .waves { display: none; }
+#mute.muted .cross { display: block; }
