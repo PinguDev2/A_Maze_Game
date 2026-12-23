@@ -252,6 +252,8 @@ a:focus-visible, button:focus-visible {
   cursor: pointer;
 }
 
+#mute svg { display: block; width: 20px; height: 20px; }
+
 #mute:hover { background: #222; }
 
 #mute .speaker,
@@ -261,3 +263,51 @@ a:focus-visible, button:focus-visible {
 
 #mute.muted .waves { display: none; }
 #mute.muted .cross { display: block; }
+
+/* ---------- Music volume slider ---------- */
+/* A thin white line with a white dot. Browsers style sliders differently,
+   so the track and thumb are set for both WebKit/Blink and Firefox. */
+
+#volume {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 90px;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+#volume::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--paper);
+}
+
+#volume::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: none;
+}
+
+#volume::-moz-range-track {
+  height: 2px;
+  background: var(--paper);
+}
+
+#volume::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: none;
+}
+
+#volume:focus-visible { outline: 1px dashed var(--paper); outline-offset: 4px; }
+
+@media (max-width: 500px) {
+  #volume { width: 56px; }
+}

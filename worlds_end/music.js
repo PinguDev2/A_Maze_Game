@@ -2,9 +2,10 @@
 // Kept in its own file so the music can be swapped or tuned without touching game.js.
 
 const MUSIC_SRC = "audio/cold_raindrops.mp3";
-const MUSIC_VOLUME = 0.18;        // 0 to 1. Kept low so the music sits behind the story.
+const MUSIC_DEFAULT_VOLUME = 0.18; // 0 to 1. Kept low so the music sits behind the story.
 const MUSIC_FADE_MS = 4000;       // fade in slowly when the music first starts
 const MUSIC_MUTE_KEY = "worlds_end_music_muted";
+const MUSIC_VOLUME_KEY = "worlds_end_music_volume";
 
 const music = new Audio(MUSIC_SRC);
 music.loop = true;
@@ -14,8 +15,13 @@ music.volume = 0;
 let music_muted = false;
 let music_started = false;
 let music_fade_timer = null;
+let music_volume = MUSIC_DEFAULT_VOLUME;   // the volume the slider is set to
 
-try { music_muted = localStorage.getItem(MUSIC_MUTE_KEY) === "1"; } catch (e) { /* storage blocked */ }
+try {
+  music_muted = localStorage.getItem(MUSIC_MUTE_KEY) === "1";
+  const saved_volume = parseFloat(localStorage.getItem(MUSIC_VOLUME_KEY));
+  if (!isNaN(saved_volume)) music_volume = Math.min(1, Math.max(0, saved_volume));
+} catch (e) { /* storage blocked */ }
 
 function fade_music_in() {
   clearInterval(music_fade_timer);
@@ -23,7 +29,7 @@ function fade_music_in() {
   const start_volume = music.volume;
   music_fade_timer = setInterval(() => {
     const k = Math.min(1, (performance.now() - start_time) / MUSIC_FADE_MS);
-    music.volume = start_volume + (MUSIC_VOLUME - start_volume) * k;
+    music.volume = start_volume + (music_volume - start_volume) * k;
     if (k >= 1) clearInterval(music_fade_timer);
   }, 50);
 }
@@ -45,8 +51,8 @@ function update_mute_button() {
   button.title = music_muted ? "Unmute music" : "Mute music";
 }
 
-function toggle_music() {
-  music_muted = !music_muted;
+function set_muted(muted) {
+  music_muted = muted;
   try { localStorage.setItem(MUSIC_MUTE_KEY, music_muted ? "1" : "0"); } catch (e) { /* storage blocked */ }
   if (music_muted) {
     clearInterval(music_fade_timer);
@@ -58,6 +64,27 @@ function toggle_music() {
   }
   update_mute_button();
 }
+
+function toggle_music() {
+  set_muted(!music_muted);
+}
+
+// Dragging the slider changes the volume straight away (no fade),
+// and turning it up while muted unmutes the music.
+function on_volume_input() {
+  music_volume = parseFloat(volume_slider.value);
+  try { localStorage.setItem(MUSIC_VOLUME_KEY, String(music_volume)); } catch (e) { /* storage blocked */ }
+  if (music_started) {
+    clearInterval(music_fade_timer);
+    music.volume = music_volume;
+  }
+  if (music_muted && music_volume > 0) set_muted(false);
+}
+
+const volume_slider = document.getElementById("volume");
+volume_slider.value = music_volume;
+volume_slider.addEventListener("input", on_volume_input);
+volume_slider.addEventListener("pointerdown", (e) => e.stopPropagation());
 
 document.getElementById("mute").addEventListener("click", (e) => {
   e.stopPropagation();
