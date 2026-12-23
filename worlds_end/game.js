@@ -246,8 +246,10 @@
 
   // ---------- Story panel ----------
 
+  // Each place is a journal entry, dated in its header: "Your cabin - Day 0".
+  // The story text itself never mentions the day.
   function set_story(title, paragraphs) {
-    place_el.textContent = title;
+    place_el.textContent = `${title} - Day ${state.day}`;
     story_el.innerHTML = "";
     paragraphs.forEach((text) => {
       const p = document.createElement("p");
@@ -272,7 +274,8 @@
 
   function render_day() {
     const shown = state.final_day != null ? Math.min(state.final_day, Math.floor(state.shown_day)) : Math.floor(state.shown_day);
-    day_el.textContent = `Day ${shown} of ${DAY_LIMIT}`;
+    // The player is never told the day limit, only how long they have been walking.
+    day_el.textContent = `Day ${shown} of ??`;
   }
 
   function take_item(id) {
@@ -364,7 +367,7 @@
     const body = end_el.querySelector("p");
     if (result === "won") {
       title.textContent = "You reached Paradise";
-      body.textContent = `Day ${state.day} of ${DAY_LIMIT}. Behind you, the shore goes quiet.`;
+      body.textContent = `Day ${state.day}. Behind you, the shore goes quiet.`;
     } else {
       title.textContent = "The ground stopped shaking";
       body.textContent = `Day ${state.day}. They came out of the east faster than you could run. You never reached Paradise.`;
@@ -379,9 +382,9 @@
     state = new_state();
     end_el.hidden = true;
     set_story("Your cabin", [
-      "Day 0. You wake to the cups rattling on the shelf. Then again. Then again, a little louder.",
+      "You wake to the cups rattling on the shelf. Then again. Then again, a little louder.",
       "The whole valley left in the night. Something is walking out of the east, and the ground shakes with every step.",
-      "The road west ends at the sea, where a ship is bound for an island they call Paradise. You have 30 days.",
+      "The road west ends at the sea, where a ship is bound for an island they call Paradise. Nobody knows how long the ship will wait.",
     ]);
     choices_el.innerHTML = "";
     render_satchel();
