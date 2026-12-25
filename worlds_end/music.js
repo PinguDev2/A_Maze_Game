@@ -93,3 +93,14 @@ document.getElementById("mute").addEventListener("click", (e) => {
 document.addEventListener("pointerdown", start_music);
 document.addEventListener("keydown", start_music);
 update_mute_button();
+
+// Used by the cutscene: the music pauses during it and carries on afterwards
+function pause_music() {
+  clearInterval(music_fade_timer);
+  music.pause();
+}
+function resume_music() {
+  if (music_muted) return;
+  if (music_started) music.play().catch(() => {});
+  else start_music();
+}

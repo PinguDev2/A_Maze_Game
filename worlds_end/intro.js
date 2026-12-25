@@ -386,8 +386,9 @@
         hold = setTimeout(close, TEXTBOX_HOLD_MS);
       };
       cancel_wait = () => { clearInterval(typer); clearTimeout(hold); stop_typing_sound(); textbox.hidden = true; reject(SKIP); };
+      const id = run_id;
       setTimeout(() => {
-        if (skipped) return;
+        if (skipped || id !== run_id) return;
         start_typing_sound();
         typer = setInterval(() => {
           i++;
@@ -556,6 +557,8 @@
   }
 
   let finished = false;
+  let run_id = 0;            // each play-through gets a number, so an old one can't end a new one
+
   function finish() {
     if (finished) return;
     finished = true;
@@ -563,13 +566,68 @@
     if (cancel_wait) cancel_wait();
     stop_typing_sound();
     overlay.classList.add("leaving");
+    const id = run_id;
     setTimeout(() => {
+      if (id !== run_id) return;
       running = false;
       overlay.hidden = true;
       window.intro_active = false;
-      start_music();
+      resume_music();
     }, 900);
   }
+
+  // Put every part of the cutscene back to its first frame
+  function reset_intro() {
+    run_id++;
+    if (cancel_wait) cancel_wait();
+    cancel_wait = null;
+    stop_typing_sound();
+    skipped = false;
+    finished = false;
+    shot = null;
+    shake = 0;
+    eye_open = 1;
+    crack_start = null;
+    flakes_on = false;
+    flakes.length = 0;
+    birds_start = null;
+    curtain = 0;
+    title_words_shown = 0;
+    finish_text = null;
+    continue_text = null;
+    textbox.hidden = true;
+    overlay.classList.remove("leaving");
+    overlay.hidden = false;
+    window.intro_active = true;
+    pause_music();
+    document.getElementById("restart").click();   // a fresh game behind the cutscene
+    layout();
+  }
+
+  async function play_intro() {
+    const id = run_id;
+    start_screen.hidden = true;
+    skip_button.hidden = false;
+    if (!running) { running = true; requestAnimationFrame(render); }
+    try { await document.fonts.load('700 40px "Silkscreen"'); } catch (err) { /* fallback font */ }
+    try {
+      await run_intro();
+    } catch (err) {
+      if (err !== SKIP) console.error(err);
+    }
+    if (id === run_id) finish();
+  }
+
+  // Debug menu hooks
+  window.show_title_screen = () => {
+    reset_intro();
+    start_screen.hidden = false;
+    skip_button.hidden = true;
+  };
+  window.replay_intro = () => {
+    reset_intro();
+    play_intro();
+  };
 
   // ---------- Layout and input ----------
 
@@ -587,19 +645,9 @@
     else if (continue_text) continue_text();
   });
 
-  start_screen.addEventListener("click", async (e) => {
+  start_screen.addEventListener("click", (e) => {
     e.stopPropagation();
-    start_screen.hidden = true;
-    skip_button.hidden = false;
-    running = true;
-    requestAnimationFrame(render);
-    try { await document.fonts.load('700 40px "Silkscreen"'); } catch (err) { /* fallback font */ }
-    try {
-      await run_intro();
-    } catch (err) {
-      if (err !== SKIP) console.error(err);
-    }
-    finish();
+    play_intro();
   });
 
   skip_button.addEventListener("click", (e) => { e.stopPropagation(); finish(); });
