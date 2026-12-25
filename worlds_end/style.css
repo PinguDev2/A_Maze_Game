@@ -268,7 +268,7 @@ a:focus-visible, button:focus-visible {
 /* A thin white line with a white dot. Browsers style sliders differently,
    so the track and thumb are set for both WebKit/Blink and Firefox. */
 
-#volume {
+.volume {
   -webkit-appearance: none;
   appearance: none;
   width: 90px;
@@ -278,12 +278,12 @@ a:focus-visible, button:focus-visible {
   cursor: pointer;
 }
 
-#volume::-webkit-slider-runnable-track {
+.volume::-webkit-slider-runnable-track {
   height: 2px;
   background: var(--paper);
 }
 
-#volume::-webkit-slider-thumb {
+.volume::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 12px;
   height: 12px;
@@ -293,12 +293,12 @@ a:focus-visible, button:focus-visible {
   border: none;
 }
 
-#volume::-moz-range-track {
+.volume::-moz-range-track {
   height: 2px;
   background: var(--paper);
 }
 
-#volume::-moz-range-thumb {
+.volume::-moz-range-thumb {
   width: 12px;
   height: 12px;
   border-radius: 50%;
@@ -306,8 +306,138 @@ a:focus-visible, button:focus-visible {
   border: none;
 }
 
-#volume:focus-visible { outline: 1px dashed var(--paper); outline-offset: 4px; }
+.volume:focus-visible { outline: 1px dashed var(--paper); outline-offset: 4px; }
 
 @media (max-width: 500px) {
-  #volume { width: 56px; }
+  .volume { display: none; }
+}
+
+/* ---------- SFX button ---------- */
+
+#sfx {
+  position: relative;
+  height: 32px;
+  padding: 0 8px;
+  font: 400 13px/1 "Silkscreen", monospace;
+  color: var(--paper);
+  background: none;
+  border: 2px solid var(--paper);
+  cursor: pointer;
+}
+
+#sfx:hover { background: #222; }
+
+#sfx svg {
+  position: absolute;
+  inset: 3px 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 6px);
+  display: none;
+}
+
+#sfx .cross { fill: #e0352b; }
+#sfx.muted svg { display: block; }
+#sfx.muted span { opacity: 0.55; }
+
+/* ---------- Opening cutscene ---------- */
+
+#intro {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: 60px;          /* set from the top bar's height in intro.js */
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  transition: opacity 0.9s;
+}
+
+#intro[hidden] { display: none; }
+#intro.leaving { opacity: 0; pointer-events: none; }
+
+#intro_frame {
+  position: relative;
+  grid-area: 1 / 1;
+}
+
+#intro_canvas,
+#intro_title {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#intro_title { image-rendering: auto; }
+
+#intro_textbox {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 5%;
+  min-height: 2.6em;
+  padding: 0.45em 0.8em;
+  background: var(--ink);
+  border: 3px solid var(--paper);
+  box-shadow: 0 0 0 3px var(--ink);
+  font: 400 1em/1.2 "VT323", monospace;
+  font-size: 1.5em;
+}
+
+#intro_textbox[hidden] { display: none; }
+
+#intro_textbox .next {
+  position: absolute;
+  right: 0.6em;
+  bottom: 0.2em;
+  font-size: 0.6em;
+  visibility: hidden;
+}
+
+#intro_textbox.done .next { visibility: visible; animation: blink 0.8s steps(1) infinite; }
+
+@keyframes blink { 50% { opacity: 0; } }
+
+#intro_start {
+  grid-area: 1 / 1;
+  align-self: stretch;
+  justify-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: var(--ink);
+  color: var(--paper);
+  border: none;
+  cursor: pointer;
+  position: relative;
+  z-index: 2;
+}
+
+#intro_start[hidden] { display: none; }
+#intro_start .title { font: 700 clamp(28px, 6vw, 64px)/1 "Silkscreen", monospace; letter-spacing: 0.06em; }
+#intro_start .prompt { font: 400 clamp(16px, 2.2vw, 22px)/1 "Silkscreen", monospace; animation: blink 1.2s steps(1) infinite; }
+
+#intro_skip {
+  position: absolute;
+  z-index: 3;
+  top: 6px;
+  right: 12px;
+  padding: 4px 10px;
+  font: 400 12px/1 "Silkscreen", monospace;
+  color: var(--dim);
+  background: none;
+  border: 1px solid var(--dim);
+  cursor: pointer;
+}
+
+#intro_skip[hidden] { display: none; }
+#intro_skip:hover { color: var(--paper); border-color: var(--paper); }
+
+@media (max-width: 500px) {
+  #top_bar { gap: 8px; }
+  #sfx { padding: 0 5px; font-size: 11px; }
 }

@@ -37,7 +37,7 @@ function fade_music_in() {
 // Browsers block sound until the player has clicked or pressed a key,
 // so the music starts on the first interaction with the page.
 function start_music() {
-  if (music_started || music_muted) return;
+  if (music_started || music_muted || window.intro_active) return;
   music.play().then(() => {
     music_started = true;
     fade_music_in();
