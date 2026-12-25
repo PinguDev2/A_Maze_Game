@@ -27,6 +27,8 @@ const inventory = (() => {
   const carry_el = document.getElementById("inv_carry");
   const info_el = document.getElementById("inv_info");
   let hover_cell = null;
+  let hover_item = null;     // item under the mouse, for the grey description
+  const DEFAULT_INFO = "Click an item to pick it up and move it.";
 
   // ---------- Shape helpers ----------
 
@@ -227,7 +229,7 @@ const inventory = (() => {
     document.getElementById("inv_map_name").textContent = has_map ? "Open map (M)" : "No map";
     info_el.textContent = held
       ? `Holding: ${ITEM_DEFS[held.id].name}. Click a space to put it down. Q / E to turn it.`
-      : "Click an item to pick it up and move it. Weapons can go in your hands.";
+      : hover_item ? ITEM_DEFS[hover_item].hover : DEFAULT_INFO;
   }
 
   function cell_from_event(e) {
@@ -255,9 +257,15 @@ const inventory = (() => {
     }
     const same = cell && hover_cell && cell.x === hover_cell.x && cell.y === hover_cell.y;
     hover_cell = cell;
-    if (!same) render();
+    const entry = cell && !held ? entry_at(cell) : null;
+    const item = entry ? entry.id : null;
+    if (!same || item !== hover_item) { hover_item = item; render(); }
   });
-  grid_el.addEventListener("pointerleave", () => { hover_cell = null; render(); });
+  grid_el.addEventListener("pointerleave", () => { hover_cell = null; hover_item = null; render(); });
+  carry_el.addEventListener("pointerenter", () => { hover_item = carrying; render(); });
+  carry_el.addEventListener("pointerleave", () => { hover_item = null; render(); });
+  map_el.addEventListener("pointerenter", () => { hover_item = has_map ? "map" : null; render(); });
+  map_el.addEventListener("pointerleave", () => { hover_item = null; render(); });
 
   grid_el.addEventListener("click", (e) => {
     const cell = cell_from_event(e);

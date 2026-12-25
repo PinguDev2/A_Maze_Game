@@ -8,6 +8,7 @@
 //             title, text, and a grey note underneath
 //   icon    - draws the item for the backpack, in a box of size * ICON_CELL pixels
 //   slot    - (optional) "map": kept in its own slot instead of the grid
+//   hover   - grey description shown under the backpack grid when hovered
 //
 // To add an item: add an entry here, then place it in the world
 // (HOME_OBJECTS in scenes.js, or a "find" event in world_map.js).
@@ -17,21 +18,25 @@ const ICON_CELL = 12;   // pixels per backpack square in an item's icon
 const ITEM_DEFS = {
   axe: {
     name: "Axe", weapon: true, size: [1, 3],
+    hover: "My trusty axe. Had this for years. A weapon and a tool.",
     journal: {
       title: "My Trusty Axe",
       text: "It ain't much. But I know wherever I am going, I will need this.",
       note: "Axe: A weapon and a tool.",
     },
     icon(g) {
-      rect(g, 5, 6, 2, 30, PAPER);                 // handle
-      rect(g, 2, 3, 8, 6, PAPER);                  // head
-      rect(g, 1, 4, 2, 4, PAPER);                  // blade edge
-      rect(g, 7, 5, 2, 2, INK);
-      dither(g, 5, 12, 2, 22, 2, INK);             // grain on the handle
+      const shape = [[3, 2, 4, 1], [1, 3, 6, 9], [3, 12, 4, 1], [7, 4, 4, 6], [7, 10, 2, 22], [7, 32, 3, 3]];
+      for (const [x, y, w, h] of shape) rect(g, x, y, w, h, PAPER);
+      rect(g, 0, 5, 1, 5, PAPER);                    // curved edge
+      dither(g, 3, 4, 3, 7, 1, INK);
+      rect(g, 6, 3, 1, 9, INK);
+      rect(g, 8, 6, 1, 2, INK);                      // eye
+      rect(g, 7, 20, 2, 1, INK); rect(g, 7, 23, 2, 1, INK);   // grip wrap
     },
   },
   backpack: {
     name: "Backpack", weapon: false, size: [2, 2],
+    hover: "My old backpack. It's seen better days.",
     journal: {
       title: "My Backpack",
       text: "It's seen better days, but this backpack will be critical to my days ahead.",
@@ -46,6 +51,7 @@ const ITEM_DEFS = {
   },
   map: {
     name: "Local map", weapon: false, size: [2, 2], slot: "map",
+    hover: "A map of the area. Critical for me to plot my way West.",
     journal: {
       title: "Local Map",
       text: "This map shows me a layout of the local area. This should give me some direction to know where I am going.",
@@ -61,6 +67,7 @@ const ITEM_DEFS = {
   },
   lantern: {
     name: "Oil lantern", weapon: false, size: [1, 2],
+    hover: "Father's oil lantern. Half full. It'll see me through a few dark nights.",
     journal: {
       title: "Father's Lantern",
       text: "Half full of oil and twice as old as me. The nights out there will be long.",
@@ -75,6 +82,7 @@ const ITEM_DEFS = {
   },
   letter: {
     name: "Sealed letter", weapon: false, size: [1, 1],
+    hover: "My sister's letter, still sealed. Not until I reach the sea.",
     journal: {
       title: "A Sealed Letter",
       text: "My sister's hand, sealed with wax. \"Do not open until you reach the sea.\" I'll keep my promise.",
@@ -89,6 +97,7 @@ const ITEM_DEFS = {
   },
   bread: {
     name: "Loaf of bread", weapon: false, size: [2, 1],
+    hover: "Yesterday's bread, wrapped in a cloth. Food, or something to share.",
     journal: {
       title: "Yesterday's Bread",
       text: "Wrapped in a cloth. Not much of a meal, but someone on the road may need it more than me.",
@@ -104,6 +113,7 @@ const ITEM_DEFS = {
   },
   portrait: {
     name: "Family portrait", weapon: false, size: [2, 2],
+    hover: "All of us together, once. I couldn't leave it behind.",
     journal: {
       title: "Family Portrait",
       text: "The only photograph of all of us together. I couldn't leave it hanging on the nail.",
@@ -118,6 +128,7 @@ const ITEM_DEFS = {
   },
   coat: {
     name: "Father's coat", weapon: false, size: [2, 3],
+    hover: "Father's heavy wool coat. Warm, if a little big on me.",
     journal: {
       title: "Father's Coat",
       text: "Heavy wool, patched at the elbows. It still smells of his pipe. It'll keep the cold off.",
@@ -134,6 +145,7 @@ const ITEM_DEFS = {
   },
   boots: {
     name: "Work boots", weapon: false, size: [2, 2],
+    hover: "My work boots. Good for wet roads.",
     journal: {
       title: "My Work Boots",
       text: "Oiled last winter. Good for wet roads and long miles.",
@@ -149,6 +161,7 @@ const ITEM_DEFS = {
   },
   knife: {
     name: "Grandfather's knife", weapon: true, size: [1, 2],
+    hover: "Grandfather's knife. Small, but sharp. A weapon and a tool.",
     journal: {
       title: "Grandfather's Knife",
       text: "Wrapped in oilcloth at the bottom of the chest. Still sharp. He'd want me to have it.",
@@ -164,6 +177,7 @@ const ITEM_DEFS = {
   },
   coins: {
     name: "Coin purse", weapon: false, size: [1, 1],
+    hover: "Mother's coin purse. Enough for a toll, perhaps a passage.",
     journal: {
       title: "Mother's Coin Purse",
       text: "Tucked under my pillow. Enough for a toll. Perhaps a passage.",
@@ -178,6 +192,7 @@ const ITEM_DEFS = {
   },
   rope: {
     name: "Coil of rope", weapon: false, size: [2, 2],
+    hover: "A coil of strong rope. For climbing, or tying things down.",
     journal: {
       title: "A Coil of Rope",
       text: "Left hanging from a ladder. Strong enough to climb with, or to tie things down.",

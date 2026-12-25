@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap">
-<link rel="stylesheet" href="style.css?v=202612252215">
+<link rel="stylesheet" href="style.css?v=202612252224">
 </head>
 <body>
 <header id="top_bar">
@@ -85,15 +85,17 @@
         <p id="inv_map_name">No map</p>
       </div>
     </div>
-    <div class="inv_card" role="dialog" aria-label="Backpack">
+    <div class="inv_card inv_pack_card" role="dialog" aria-label="Backpack">
       <h2>Backpack</h2>
       <div id="inv_grid"></div>
-      <div class="inv_turn">
-        <button id="inv_rotate_left" type="button" title="Turn left (Q)">&#8634; Q</button>
-        <button id="inv_rotate_right" type="button" title="Turn right (E)">E &#8635;</button>
+      <div class="inv_controls">
+        <div class="inv_turn">
+          <button id="inv_rotate_left" type="button" title="Turn left (Q)">&#8634; Q</button>
+          <button id="inv_rotate_right" type="button" title="Turn right (E)">E &#8635;</button>
+        </div>
+        <button id="inv_close" type="button">Close (B)</button>
       </div>
       <p id="inv_info"></p>
-      <button id="inv_close" type="button">Close (B)</button>
     </div>
   </div>
 </div>
@@ -119,17 +121,17 @@
   <button id="intro_skip" type="button" hidden>Skip &#8250;</button>
 </div>
 
-<script src="pixel.js?v=202612252215"></script>
-<script src="items.js?v=202612252215"></script>
-<script src="world_map.js?v=202612252215"></script>
-<script src="scenes.js?v=202612252215"></script>
-<script src="monsters.js?v=202612252215"></script>
-<script src="sfx.js?v=202612252215"></script>
-<script src="music.js?v=202612252215"></script>
-<script src="inventory.js?v=202612252215"></script>
-<script src="intro_horde.js?v=202612252215"></script>
-<script src="intro.js?v=202612252215"></script>
-<script src="debug.js?v=202612252215"></script>
-<script src="game.js?v=202612252215"></script>
+<script src="pixel.js?v=202612252224"></script>
+<script src="items.js?v=202612252224"></script>
+<script src="world_map.js?v=202612252224"></script>
+<script src="scenes.js?v=202612252224"></script>
+<script src="monsters.js?v=202612252224"></script>
+<script src="sfx.js?v=202612252224"></script>
+<script src="music.js?v=202612252224"></script>
+<script src="inventory.js?v=202612252224"></script>
+<script src="intro_horde.js?v=202612252224"></script>
+<script src="intro.js?v=202612252224"></script>
+<script src="debug.js?v=202612252224"></script>
+<script src="game.js?v=202612252224"></script>
 </body>
 </html>

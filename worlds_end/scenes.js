@@ -89,18 +89,27 @@ function draw_cabin_room(ctx) {
 // journal says about them comes from items.js.
 const HOME_OBJECTS = [
   {
-    id: "axe", name: "Axe", box: [46, 32, 26, 16], removable: true, item: "axe",
+    id: "axe", name: "Axe", box: [45, 32, 24, 47], removable: true, item: "axe",
     draw(ctx) {
-      // hanging on two pegs on the wall beside the door, head to the left
-      rect(ctx, 47, 38, 26, 6, INK);                // dark edge so it reads on the logs
-      rect(ctx, 52, 40, 19, 2, PAPER);              // handle
-      rect(ctx, 70, 39, 2, 4, PAPER);               // knob at the end
-      rect(ctx, 55, 44, 2, 2, PAPER);               // pegs
-      rect(ctx, 65, 44, 2, 2, PAPER);
-      rect(ctx, 46, 33, 10, 14, INK);
-      rect(ctx, 48, 35, 6, 10, PAPER);              // head
-      rect(ctx, 47, 34, 2, 12, PAPER);              // blade edge
-      rect(ctx, 51, 39, 2, 2, INK);
+      // hanging upright from a peg on the wall beside the door, head at the top.
+      // A felling axe: a flared, curved blade on the left, a short poll on the
+      // right, and a long ash handle that swells into a knob at the bottom.
+      const shape = [
+        [53, 36, 5, 1], [51, 37, 7, 1], [49, 38, 9, 10], [51, 48, 7, 1], [53, 49, 5, 1],   // blade
+        [58, 39, 6, 7],                                                                    // cheek and poll
+        [59, 46, 3, 26], [60, 72, 3, 3], [59, 75, 4, 2],                                   // handle and knob
+      ];
+      for (const [x, y, w, h] of shape) rect(ctx, x - 1, y - 1, w + 2, h + 2, INK);     // dark edge
+      for (const [x, y, w, h] of shape) rect(ctx, x, y, w, h, PAPER);
+      rect(ctx, 48, 40, 1, 6, PAPER);                 // the curve of the cutting edge
+      dither(ctx, 52, 39, 5, 8, 1, INK);              // worn steel
+      rect(ctx, 50, 39, 1, 8, PAPER);                 // sharpened bevel
+      rect(ctx, 57, 38, 1, 11, INK);                  // where blade meets cheek
+      rect(ctx, 61, 41, 2, 2, INK);                   // the peg, through the eye
+      rect(ctx, 62, 40, 1, 1, PAPER);
+      rect(ctx, 60, 50, 1, 20, INK);                  // shading down the handle
+      rect(ctx, 59, 60, 3, 1, INK);                   // a leather grip wrap
+      rect(ctx, 59, 63, 3, 1, INK);
     },
   },
   {

@@ -319,7 +319,9 @@ h1 {
 #inv_carry img, #inv_map img { width: 80%; height: 90%; image-rendering: pixelated; object-fit: contain; }
 #inv_carry.can_drop { border-style: dashed; outline: 2px solid var(--paper); outline-offset: 2px; }
 
-.inv_turn { display: flex; gap: 4px; margin-top: 8px; }
+.inv_pack_card { width: fit-content; }
+.inv_controls { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; width: calc(6 * var(--cell) + 4px); }
+.inv_turn { display: flex; gap: 4px; }
 
 .inv_turn button, #inv_close {
   padding: 5px 8px;
@@ -332,7 +334,7 @@ h1 {
 
 .inv_turn button:hover, #inv_close:hover { background: var(--paper); color: var(--ink); }
 
-#inv_info { margin: 10px 0 8px; color: var(--dim); font-size: 18px; max-width: calc(6 * var(--cell) + 120px); }
+#inv_info { margin: 10px 0 0; min-height: 2.3em; color: var(--dim); font-size: 18px; width: calc(6 * var(--cell) + 4px); }
 
 /* ---------- Ending ---------- */
 
