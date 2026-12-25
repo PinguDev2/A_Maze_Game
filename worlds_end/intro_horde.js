@@ -204,8 +204,8 @@ const WINDOW_HORDE_DRAFTS = {
     ],
   },
   H: {
-    name: "Staggered ranks",
-    eyes: true,
+    name: "Staggered ranks (with G's close stilt walker)",
+    eyes: "near",          // only the closest, solid giants have eyes
     giants: [
       { d: "horned", x: 40, feet: 101, scale: 0.32, look: "far" },
       { d: "stilt", x: 138, feet: 101, scale: 0.3, look: "far" },
@@ -213,7 +213,7 @@ const WINDOW_HORDE_DRAFTS = {
       { d: "antlered", x: 88, feet: 104, scale: 0.42, look: "shade" },
       { d: "crab", x: 186, feet: 104, scale: 0.44, look: "shade" },
       { d: "wraith", x: 14, feet: 108, scale: 0.5, look: "ink" },
-      { d: "stilt", x: 132, feet: 109, scale: 0.52, look: "ink" },
+      { d: "stilt", x: 70, feet: 110, scale: 0.62, look: "ink" },   // the close one from Draft G
       { d: "hunched", x: 234, feet: 108, scale: 0.5, look: "ink" },
     ],
   },
@@ -282,5 +282,8 @@ function draw_window_giants(c, draft_key, tilt, now) {
   if (!draft) return;
   const depth = { far: 0, shade: 1, ink: 2 };   // furthest drawn first
   const order = draft.giants.map((g, i) => [g, i]).sort((a, b) => depth[a[0].look] - depth[b[0].look]);
-  for (const [g, i] of order) draw_front_giant(c, { ...g, feet: g.feet + tilt }, now, i, draft.eyes);
+  for (const [g, i] of order) {
+    const eyes = draft.eyes === "near" ? g.look === "ink" : !!draft.eyes;
+    draw_front_giant(c, { ...g, feet: g.feet + tilt }, now, i, eyes);
+  }
 }

@@ -332,9 +332,9 @@
   // ---------- The giants behind the trees (drafts live in intro_horde.js) ----------
 
   const DRAFT_KEY = "worlds_end_intro_giants_draft";
-  let horde_draft = "A";
-  try { horde_draft = localStorage.getItem(DRAFT_KEY) || "A"; } catch (e) { /* storage blocked */ }
-  if (!WINDOW_HORDE_DRAFTS[horde_draft]) horde_draft = "A";
+  let horde_draft = "H";     // the chosen look; the debug menu can preview the others
+  try { horde_draft = localStorage.getItem(DRAFT_KEY) || "H"; } catch (e) { /* storage blocked */ }
+  if (!WINDOW_HORDE_DRAFTS[horde_draft]) horde_draft = "H";
 
   function draw_outside(tilt, t, now) {
     rect(o, 0, 0, W, H, PAPER);
