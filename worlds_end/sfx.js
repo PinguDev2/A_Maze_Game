@@ -1,7 +1,7 @@
 // World's End - sound effects and the SFX button.
 // Separate from music.js so players can turn effects and music up or down on their own.
 
-const SFX_DEFAULT_VOLUME = 0.5;
+const SFX_DEFAULT_VOLUME = 0.25;
 const SFX_MUTE_KEY = "worlds_end_sfx_muted";
 const SFX_VOLUME_KEY = "worlds_end_sfx_volume";
 

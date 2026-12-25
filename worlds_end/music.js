@@ -2,7 +2,7 @@
 // Kept in its own file so the music can be swapped or tuned without touching game.js.
 
 const MUSIC_SRC = "audio/cold_raindrops.mp3";
-const MUSIC_DEFAULT_VOLUME = 0.18; // 0 to 1. Kept low so the music sits behind the story.
+const MUSIC_DEFAULT_VOLUME = 0.1;  // 0 to 1. Kept low so the music sits behind the story.
 const MUSIC_FADE_MS = 4000;       // fade in slowly when the music first starts
 const MUSIC_MUTE_KEY = "worlds_end_music_muted";
 const MUSIC_VOLUME_KEY = "worlds_end_music_volume";
