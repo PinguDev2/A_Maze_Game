@@ -41,13 +41,19 @@
 
   // The map sits above the scene and journal. It starts hidden; M shows or hides it
   // once you have one, and the scene and journal grow to fill the space.
-  function set_map_open(open) {
-    if (open && !inventory.has("map")) return;
+  function set_map_open(open, force) {
+    if (open && !inventory.has("map") && !force) return;
     map_wrap.hidden = !open;
     map_button.textContent = open ? "Hide map (M)" : "Map (M)";
     resize();
     show_hint();
   }
+
+  // Debug: show the map with one fog draft (even without the map item)
+  window.preview_fog = (key) => {
+    set_fog_draft(key);
+    set_map_open(true, true);
+  };
 
   document.addEventListener("keydown", (e) => {
     if (window.intro_active || e.key.toLowerCase() !== "m" || inventory.is_open()) return;
@@ -244,8 +250,15 @@
       if (n.id === "paradise") outline(map, n.x - 6, n.y - 6, 13, 13, INK);
     }
 
-    // the player: a small flag-pin above their position
+    // fog of war: clear behind you and two columns ahead, black mist beyond (map_fog.js)
     const p = player_position(now);
+    if (!map_wrap.hidden) {
+      const fog_at = draw_map_fog(map, p.x, t, MAP_W, MAP_H);
+      const paradise = node_by_id.paradise;
+      paradise_label.style.opacity = fog_at(paradise.x, paradise.y) > 0.5 ? 0 : 1;
+    }
+
+    // the player: a small flag-pin above their position
     rect(map, p.x - 2, p.y - 12, 5, 8, PAPER);
     rect(map, p.x, p.y - 11, 1, 8, INK);
     rect(map, p.x + 1, p.y - 11, 3, 3, INK);

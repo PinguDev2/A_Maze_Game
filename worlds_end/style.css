@@ -201,6 +201,7 @@ h1 {
 #toggle_map { padding: 2px 8px; font: 400 11px/1.2 "Silkscreen", monospace; color: var(--ink); background: var(--paper); border: 0; cursor: pointer; }
 
 #map_wrap[hidden] { display: none; }
+#paradise_label { transition: opacity 0.6s; }
 
 /* ---------- Journal: no scrollbar, arrows jump between entries ---------- */
 
@@ -627,6 +628,7 @@ a:focus-visible, button:focus-visible {
 }
 
 #debug_menu[hidden] { display: none; }
+#debug_menu { max-height: calc(100vh - 80px); overflow-y: auto; }
 
 #debug_menu button {
   padding: 10px 12px;
