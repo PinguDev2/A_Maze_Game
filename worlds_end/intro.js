@@ -24,6 +24,7 @@
   const textbox_text = document.getElementById("intro_text");
   const start_screen = document.getElementById("intro_start");
   const skip_button = document.getElementById("intro_skip");
+  const draft_label = document.getElementById("intro_draft_label");
   canvas.width = W; canvas.height = H;
 
   window.intro_active = true;     // music.js waits for the intro to finish
@@ -232,7 +233,7 @@
     return MONSTER_X + s.off + Math.sin(wy * s.f + s.ph + t * s.sp) * s.amp;
   }
 
-  function draw_monster(c, tilt, t) {
+  function draw_tentacle_monster(c, tilt, t) {
     for (let y = 0; y < H; y++) {
       const wy = y - tilt;
       if (wy > HORIZON) break;
@@ -308,9 +309,9 @@
         const lowest = row === 0;
         list.push({
           x,
-          y: -250 - row * 18 + (random() - 0.5) * (lowest ? 22 : 10),
+          y: -262 - row * 18 + (random() - 0.5) * (lowest ? 12 : 10),
           w: 34 + random() * 28,
-          h: lowest ? 12 + random() * 8 : 11 + random() * 6,
+          h: lowest ? 10 + random() * 5 : 11 + random() * 6,
         });
       }
     }
@@ -318,7 +319,7 @@
   })();
 
   function cloud_ceiling(c, tilt) {
-    const base = -250 + tilt;            // bottom edge of the cloud band on screen
+    const base = -262 + tilt;            // bottom edge of the cloud band on screen
     if (base + 30 < 0) return;
     rect(c, 0, 0, W, Math.max(0, base - 30), PAPER);
     // draw from the top row down so the lowest puffs sit in front
@@ -328,21 +329,111 @@
     }
   }
 
+  // ---------- The horde, seen from the window (drafts to choose from) ----------
+  //
+  // Each draft is a list of ranks, like the map's horde. depth says where a rank
+  // sits: "back" = behind all the trees, "mid" = between the two rows of trees,
+  // "front" = in front of the forest.
+
+  const WINDOW_HORDE_DRAFTS = {
+    A: {
+      name: "Stilt walkers in the trees",
+      ranks: [
+        { species: ["tripod"], scales: [1.3, 1.22, 1.34], xs: [22, 92, 218], feet: 100, look: "ink", halo: true, depth: "mid", speed: 3 },
+        { species: ["crab", "mantis", "wraith", "behemoth"], scales: [0.3, 0.32, 0.32, 0.28], count: 9, feet: 120, look: "ink", halo: true, depth: "front", speed: 6 },
+      ],
+    },
+    B: {
+      name: "Swarm breaking the treeline",
+      ranks: [
+        { species: ["tripod"], scales: [1.15, 1.2], xs: [56, 210], feet: 90, look: "shade", halo: false, depth: "back", speed: 2 },
+        { species: ["crab", "mantis", "wraith", "behemoth"], scales: [0.5, 0.52, 0.5, 0.46], count: 6, feet: 125, look: "ink", halo: true, depth: "front", speed: 7 },
+      ],
+    },
+    C: {
+      name: "Ranks in the mist (like the map)",
+      ranks: [
+        { species: ["tripod"], scales: [1.15], count: 5, feet: 88, look: "shade", halo: false, depth: "back", speed: 2 },
+        { species: ["mantis", "crab", "wraith"], scales: [0.3, 0.26, 0.3], count: 10, feet: 90, look: "shade", halo: false, depth: "back", speed: 4 },
+        { species: ["tripod"], scales: [1.3], count: 4, feet: 100, look: "ink", halo: true, depth: "mid", speed: 3 },
+        { species: ["crab", "wraith", "mantis", "behemoth"], scales: [0.36, 0.36, 0.38, 0.32], count: 9, feet: 121, look: "ink", halo: true, depth: "front", speed: 5 },
+      ],
+    },
+    D: {
+      name: "One stilt walker, close",
+      ranks: [
+        { species: ["mantis", "crab", "wraith"], scales: [0.28, 0.26, 0.28], count: 8, feet: 88, look: "shade", halo: false, depth: "back", speed: 4 },
+        { species: ["tripod"], scales: [1.4], xs: [52], feet: 118, look: "ink", halo: true, depth: "front", speed: 2 },
+      ],
+    },
+  };
+  const DRAFT_KEY = "worlds_end_intro_horde_draft";
+  let horde_draft = "C";
+  try { horde_draft = localStorage.getItem(DRAFT_KEY) || "C"; } catch (e) { /* storage blocked */ }
+  if (horde_draft !== "none" && !WINDOW_HORDE_DRAFTS[horde_draft]) horde_draft = "C";
+
+  const baked_cache = new Map();
+  function baked(id, scale) {
+    const key = id + "@" + scale;
+    if (!baked_cache.has(key)) baked_cache.set(key, bake_species(id, scale));
+    return baked_cache.get(key);
+  }
+
+  // turn a draft's ranks into a list of walkers with fixed starting spots
+  const draft_walkers = {};
+  function walkers_for(key) {
+    if (draft_walkers[key]) return draft_walkers[key];
+    const random = make_random(key.charCodeAt(0) * 31);
+    const list = [];
+    WINDOW_HORDE_DRAFTS[key].ranks.forEach((rank) => {
+      const n = rank.xs ? rank.xs.length : rank.count;
+      for (let i = 0; i < n; i++) {
+        const k = i % rank.species.length;
+        const sp = rank.species[(i + Math.floor(random() * 3)) % rank.species.length];
+        const scale = rank.scales[k % rank.scales.length];
+        const x = rank.xs ? rank.xs[i] : (i + 0.3 + random() * 0.4) * ((W + 60) / n) - 30;
+        list.push({ rank, sp, scale, x, feet: rank.feet + Math.round((random() - 0.5) * 3), phase: Math.floor(random() * 4) });
+      }
+    });
+    draft_walkers[key] = list;
+    return list;
+  }
+
+  function draw_window_horde(c, depth, tilt, now) {
+    if (horde_draft === "none") return;
+    for (const w of walkers_for(horde_draft)) {
+      if (w.rank.depth !== depth) continue;
+      const b = baked(w.sp, w.scale);
+      // they walk slowly west (left) and loop round
+      const span = W + b.w + 20;
+      let x = (w.x - now * w.rank.speed) % span;
+      if (x < -b.w - 10) x += span;
+      const frame = Math.floor(now * 3 + w.phase) % WALK_FRAMES;
+      draw_monster(c, b, x, w.feet + tilt, frame, w.rank.look, w.rank.halo);
+    }
+  }
+
   function draw_outside(tilt, t, now) {
     rect(o, 0, 0, W, H, PAPER);
-    draw_monster(o, tilt, t);
+    draw_tentacle_monster(o, tilt, t);
     // the cloud band the body vanishes into (only seen when looking right up)
     cloud_ceiling(o, tilt);
     // haze over the far body, then the forest
     const horizon = HORIZON + tilt;
     if (horizon < H + 60) {
+      draw_window_horde(o, "back", tilt, now);
       for (const p of pines) {
         if (p.layer === 0) pine(o, p.x, horizon + 2, p.h, dither_pattern(o, 3, INK));
       }
+      draw_window_horde(o, "mid", tilt, now);
       for (const p of pines) {
         if (p.layer === 1) pine(o, p.x, horizon + 12, p.h, INK);
       }
+      // the field in front of the forest: dark, with a light texture so
+      // anything standing on it still shows as a solid shape
       rect(o, 0, horizon + 12, W, H, INK);
+      dither(o, 0, horizon + 13, W, H, 1, PAPER);
+      draw_window_horde(o, "front", tilt, now);
     }
     // birds
     if (birds_start !== null) {
@@ -682,6 +773,7 @@
     finish_text = null;
     continue_text = null;
     textbox.hidden = true;
+    draft_label.hidden = true;
     overlay.classList.remove("leaving");
     overlay.hidden = false;
     window.intro_active = true;
@@ -714,6 +806,22 @@
     reset_intro();
     play_intro();
   };
+  // Shows the open-window frame with one horde draft, and remembers the choice
+  // for the full cutscene. Skip leaves the preview.
+  window.preview_window_horde = (key) => {
+    horde_draft = key;
+    try { localStorage.setItem(DRAFT_KEY, key); } catch (e) { /* storage blocked */ }
+    reset_intro();
+    start_screen.hidden = true;
+    skip_button.hidden = false;
+    curtain = 1;
+    birds_start = performance.now() / 1000 - 1.5;
+    set_shot(window_shot(2.65));
+    draft_label.textContent = key === "none" ? "No horde" : `Draft ${key}: ${WINDOW_HORDE_DRAFTS[key].name}`;
+    draft_label.hidden = false;
+    if (!running) { running = true; requestAnimationFrame(render); }
+  };
+  window.WINDOW_HORDE_DRAFTS = WINDOW_HORDE_DRAFTS;
 
   // ---------- Layout and input ----------
 

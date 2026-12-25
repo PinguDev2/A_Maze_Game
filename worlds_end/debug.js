@@ -22,6 +22,7 @@
     set_open(false);
     if (action === "title") window.show_title_screen();
     if (action === "intro") window.replay_intro();
+    if (action === "horde") window.preview_window_horde(e.target.dataset.draft);
   });
 
   // clicking anywhere else closes the menu
