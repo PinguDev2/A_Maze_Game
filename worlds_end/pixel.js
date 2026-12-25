@@ -5,6 +5,14 @@
 const INK = "#0d0d0d";     // "black"
 const PAPER = "#f4f1ea";   // "white" (slightly warm, like old paper)
 
+// Volume sliders: people hear loudness on a curve, not a straight line, so the
+// slider position is squared before it's used. Slider 50% plays at 25%, slider
+// 25% at about 6%, and the whole slider stays useful instead of everything above
+// a third sounding the same. This is how most games handle volume.
+function perceived_volume(slider) {
+  return slider * slider;
+}
+
 // Dither patterns give 1-bit art its greys: 1 = light, 2 = half, 3 = dark
 const pattern_cache = new Map();
 

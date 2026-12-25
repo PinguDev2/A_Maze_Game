@@ -2,7 +2,7 @@
 // Kept in its own file so the music can be swapped or tuned without touching game.js.
 
 const MUSIC_SRC = "audio/cold_raindrops.mp3";
-const MUSIC_DEFAULT_VOLUME = 0.1;  // 0 to 1. Kept low so the music sits behind the story.
+const MUSIC_DEFAULT_VOLUME = 0.25; // slider position, 0 to 1. Plays at about 6% (see perceived_volume).
 const MUSIC_FADE_MS = 4000;       // fade in slowly when the music first starts
 const MUSIC_MUTE_KEY = "worlds_end_music_muted";
 const MUSIC_VOLUME_KEY = "worlds_end_music_volume";
@@ -29,7 +29,7 @@ function fade_music_in() {
   const start_volume = music.volume;
   music_fade_timer = setInterval(() => {
     const k = Math.min(1, (performance.now() - start_time) / MUSIC_FADE_MS);
-    music.volume = start_volume + (music_volume - start_volume) * k;
+    music.volume = start_volume + (perceived_volume(music_volume) - start_volume) * k;
     if (k >= 1) clearInterval(music_fade_timer);
   }, 50);
 }
@@ -76,7 +76,7 @@ function on_volume_input() {
   try { localStorage.setItem(MUSIC_VOLUME_KEY, String(music_volume)); } catch (e) { /* storage blocked */ }
   if (music_started) {
     clearInterval(music_fade_timer);
-    music.volume = music_volume;
+    music.volume = perceived_volume(music_volume);
   }
   if (music_muted && music_volume > 0) set_muted(false);
 }

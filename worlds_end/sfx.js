@@ -1,7 +1,7 @@
 // World's End - sound effects and the SFX button.
 // Separate from music.js so players can turn effects and music up or down on their own.
 
-const SFX_DEFAULT_VOLUME = 0.25;
+const SFX_DEFAULT_VOLUME = 0.35;   // slider position, 0 to 1. Plays at about 12% (see perceived_volume).
 const SFX_MUTE_KEY = "worlds_end_sfx_muted";
 const SFX_VOLUME_KEY = "worlds_end_sfx_volume";
 
@@ -42,7 +42,7 @@ try {
 } catch (e) { /* storage blocked */ }
 
 function apply_sfx_volume() {
-  for (const [name, a] of Object.entries(sfx_sounds)) a.volume = sfx_volume * SFX_LIST[name];
+  for (const [name, a] of Object.entries(sfx_sounds)) a.volume = perceived_volume(sfx_volume) * SFX_LIST[name];
 }
 
 // One-off sound, restarted from the beginning each time
