@@ -385,7 +385,7 @@ a:focus-visible, button:focus-visible {
   border: 3px solid var(--paper);
   box-shadow: 0 0 0 3px var(--ink);
   font: 400 1em/1.2 "VT323", monospace;
-  font-size: 1.5em;
+  font-size: 1.05em;   /* 30% smaller box and text: everything inside is sized in em */
 }
 
 #intro_textbox[hidden] { display: none; }

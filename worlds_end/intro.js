@@ -13,7 +13,7 @@
   const H = 128;
   const TYPE_MS = 55;              // time between letters in a textbox
   const TEXTBOX_HOLD_MS = 2200;    // how long a finished textbox stays if not clicked
-  const TITLE_WORDS = ["I,", "MUST,", "RUN."];
+  const TITLE_WORDS = ["I", "MUST", "RUN."];   // shown one at a time, on one line
 
   const overlay = document.getElementById("intro");
   const frame_el = document.getElementById("intro_frame");
@@ -234,7 +234,7 @@
     }
     // loose arms curling away from the body
     for (const a of ARMS) {
-      if (a.y > -40) continue;
+      if (a.y > -40 || a.y < -200) continue;   // low arms are in the mist, high ones in the clouds
       const sy = a.y + tilt;
       if (sy < -120 || sy > H + 40) continue;
       let x = MONSTER_X + a.side * 22, y = sy;
@@ -250,22 +250,61 @@
     }
   }
 
+  // a cumulus cloud: round lobes with an ink outline and shading underneath,
+  // so it reads as a solid shape on the white sky and hides whatever is behind it
   function cloud(c, x, y, w, h) {
+    const lobes = [];
     for (let i = 0; i < 5; i++) {
-      const cx = x + (i / 4) * w;
-      const r = h * (0.55 + 0.45 * Math.sin(i * 2.1 + x));
-      for (let yy = -r; yy <= r; yy++) {
-        const half = Math.sqrt(Math.max(0, r * r - yy * yy)) * 1.6;
-        rect(c, cx - half, y + yy, half * 2, 1, PAPER);
+      lobes.push([x + (i / 4) * w, h * (0.55 + 0.45 * Math.abs(Math.sin(i * 2.1 + x)))]);
+    }
+    const ellipse = (cx, r, grow, color) => {
+      const rr = r + grow;
+      for (let yy = -rr; yy <= rr; yy++) {
+        const half = Math.sqrt(Math.max(0, rr * rr - yy * yy)) * 1.6;
+        rect(c, cx - half, y + yy, half * 2, 1, color);
+      }
+    };
+    lobes.forEach(([cx, r]) => ellipse(cx, r, 1, INK));
+    lobes.forEach(([cx, r]) => ellipse(cx, r, 0, PAPER));
+    lobes.forEach(([cx, r]) => {
+      const half = r * 1.6;
+      dither(c, cx - half * 0.8, y + r * 0.35, half * 1.6, r * 0.55, 1, INK);
+    });
+  }
+
+
+  const ceiling_puffs = (() => {
+    const random = make_random(77);
+    const list = [];
+    for (let row = 0; row < 5; row++) {
+      for (let x = -24; x < W + 24; x += 14 + random() * 12) {
+        const lowest = row === 0;
+        list.push({
+          x,
+          y: -226 - row * 20 + (random() - 0.5) * (lowest ? 26 : 12),
+          w: 34 + random() * 28,
+          h: lowest ? 12 + random() * 8 : 11 + random() * 6,
+        });
       }
     }
-    dither(c, x - h, y + h * 0.3, w + h * 2, h * 0.7, 1, INK);
+    return list;
+  })();
+
+  function cloud_ceiling(c, tilt) {
+    const base = -232 + tilt;            // bottom edge of the cloud ceiling on screen
+    if (base + 30 < 0) return;
+    rect(c, 0, 0, W, Math.max(0, base - 40), PAPER);
+    // draw from the top row down so the lowest puffs sit in front
+    for (let i = ceiling_puffs.length - 1; i >= 0; i--) {
+      const p = ceiling_puffs[i];
+      cloud(c, p.x, p.y + tilt, p.w, p.h);
+    }
   }
 
   function draw_outside(tilt, t, now) {
     rect(o, 0, 0, W, H, PAPER);
     // high thin cloud streaks
-    for (const [wy, x, w] of [[-160, 20, 90], [-150, 170, 70], [-290, 60, 120], [-420, 150, 80], [40, 10, 60], [52, 170, 50]]) {
+    for (const [wy, x, w] of [[-160, 20, 90], [-150, 170, 70], [-190, 90, 60]]) {
       const y = wy + tilt;
       if (y > -10 && y < H + 10) { dither(o, x, y, w, 2, 1, INK); dither(o, x + 14, y + 3, w - 30, 1, 1, INK); }
     }
@@ -274,6 +313,8 @@
     for (const [x, wy, w, h] of [[-20, -18, 70, 9], [40, -10, 80, 11], [118, -22, 90, 12], [190, -12, 80, 10]]) {
       cloud(o, x, wy + tilt, w, h);
     }
+    // the thick cloud ceiling the body vanishes into (only seen when looking right up)
+    cloud_ceiling(o, tilt);
     // haze over the far body, then the forest
     const horizon = HORIZON + tilt;
     if (horizon < H + 60) {
@@ -423,33 +464,35 @@
     x.globalCompositeOperation = "destination-out";
     x.strokeStyle = "#000";
     x.lineCap = "round";
-    for (let i = 0; i < 70; i++) {
+    for (let i = 0; i < 16; i++) {
       const sx = random() * w, sy = random() * h;
       const len = size * (0.08 + random() * 0.35);
       const a = -1.1 + random() * 0.8 + (random() < 0.25 ? Math.PI / 2 : 0);
-      x.lineWidth = Math.max(1, size * (0.008 + random() * 0.022));
+      x.lineWidth = Math.max(1, size * (0.006 + random() * 0.01));
       x.beginPath();
       x.moveTo(sx, sy);
       x.lineTo(sx + Math.cos(a) * len, sy + Math.sin(a) * len);
       x.stroke();
     }
-    for (let i = 0; i < 4; i++) {       // a few long scratches right across
+    for (let i = 0; i < 1; i++) {       // one long scratch right across
       const y0 = random() * h;
-      x.lineWidth = Math.max(1, size * (0.015 + random() * 0.02));
+      x.lineWidth = Math.max(1, size * 0.01);
       x.beginPath();
       x.moveTo(0, y0);
       x.lineTo(w, y0 + (random() - 0.5) * h * 0.8);
       x.stroke();
     }
     x.fillStyle = "#000";
-    for (let i = 0; i < size * 9; i++) {   // specks of wear
-      const s = Math.max(1, random() * size * 0.03);
+    for (let i = 0; i < size * 2; i++) {   // specks of wear
+      const s = Math.max(1, random() * size * 0.015);
       x.fillRect(random() * w, random() * h, s, s);
     }
     return c;
   }
 
   let title_images = [];
+  let title_space = 0;
+  let title_size = 0;
 
   function draw_title(now) {
     const dpr = window.devicePixelRatio || 1;
@@ -462,16 +505,31 @@
     const x = title_canvas.getContext("2d");
     x.clearRect(0, 0, cw, ch);
     if (!title_words_shown) return;
-    const size = Math.round(ch * 0.24);
-    if (!title_images.length) title_images = TITLE_WORDS.map((w, i) => scratched_word(w, size, 101 + i * 17));
-    const line_h = size * 1.15;
-    const top = ch / 2 - (line_h * TITLE_WORDS.length) / 2;
-    const jolt = now < title_jolt_until ? size * 0.05 : 0;
-    for (let i = 0; i < title_words_shown; i++) {
+    if (!title_images.length) {
+      // size the whole line to fit about 85% of the width, then make each word
+      let size = Math.round(ch * 0.3);
+      const m = document.createElement("canvas").getContext("2d");
+      m.font = `700 ${size}px "Silkscreen", monospace`;
+      const full = m.measureText(TITLE_WORDS.join(" ")).width;
+      if (full > cw * 0.85) size = Math.floor(size * (cw * 0.85) / full);
+      m.font = `700 ${size}px "Silkscreen", monospace`;
+      title_space = m.measureText(" ").width;
+      title_images = TITLE_WORDS.map((w, i) => scratched_word(w, size, 101 + i * 17));
+      title_size = size;
+    }
+    // every word keeps its place in the finished line, so nothing shifts as words appear
+    const total = title_images.reduce((sum, img) => sum + img.width, 0) + title_space * (title_images.length - 1) - 8 * title_images.length;
+    let left = cw / 2 - total / 2;
+    const jolt = now < title_jolt_until ? title_size * 0.05 : 0;
+    for (let i = 0; i < title_images.length; i++) {
       const img = title_images[i];
-      const dx = i === title_words_shown - 1 ? (Math.random() - 0.5) * jolt * 2 : 0;
-      const dy = i === title_words_shown - 1 ? (Math.random() - 0.5) * jolt * 2 : 0;
-      x.drawImage(img, Math.round(cw / 2 - img.width / 2 + dx), Math.round(top + i * line_h + dy));
+      if (i < title_words_shown) {
+        const last = i === title_words_shown - 1;
+        const dx = last ? (Math.random() - 0.5) * jolt * 2 : 0;
+        const dy = last ? (Math.random() - 0.5) * jolt * 2 : 0;
+        x.drawImage(img, Math.round(left - 4 + dx), Math.round(ch / 2 - img.height / 2 + dy));
+      }
+      left += img.width - 8 + title_space;
     }
   }
 
@@ -515,20 +573,22 @@
     flakes_on = true;
     await wait(2800);
     shake = 1; flakes_on = false;
-    await say("What???");
+    await say("HUH! What?!");
     shake = 0;
     await wait(500);
 
     // 3. Looking to the window, then walking up to it, shaking all the way
     birds_start = performance.now() / 1000 + 6;   // the birds take off just after the curtains open
     curtain = 0;
-    const zooms = [1, 1.35, 1.75, 2.2, 2.65];
-    for (let i = 0; i < zooms.length; i++) {
-      set_shot(window_shot(zooms[i]));
-      shake = i === 0 ? 0 : (i % 2 ? 3 : 1);
-      await wait(i === 0 ? 1400 : 650);
+    set_shot(window_shot(1));
+    await wait(1400);
+    const steps = [[1.5, "I feel..."], [2.1, "Something is..."], [2.65, "Very wrong..."]];
+    for (const [zoom, words] of steps) {
+      set_shot(window_shot(zoom));
+      shake = 3;
+      await wait(600);
       shake = 0;
-      await wait(i === 0 ? 0 : 350);
+      await say(words);
     }
     // the curtains open in three pulls
     for (const c of [0.3, 0.65, 1]) { curtain = c; await wait(420); }
