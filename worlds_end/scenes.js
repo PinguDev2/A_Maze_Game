@@ -234,16 +234,16 @@ function use_fixed_object(obj, state) {
   if (obj.id === "chest") {
     if (!state.chest_open) {
       state.chest_open = true;
-      return { text: "The lid creaks open. Under old blankets lies your grandfather's knife, its blade wrapped in oilcloth.", item: "knife" };
+      return { text: "The lid creaks open. Under old blankets lies my grandfather's knife, its blade wrapped in oilcloth.", item: "knife" };
     }
     return { text: "Only blankets and moth-eaten letters left." };
   }
   if (obj.id === "bed") {
     if (!state.found_coins) {
       state.found_coins = true;
-      return { text: "Under your pillow: mother's coin purse. Enough for a toll, perhaps a passage.", item: "coins" };
+      return { text: "Under my pillow: mother's coin purse. Enough for a toll, perhaps a passage.", item: "coins" };
     }
-    return { text: "The bed is still warm. You will not sleep in it again." };
+    return { text: "The bed is still warm. I will not sleep in it again." };
   }
   return { text: obj.text };
 }

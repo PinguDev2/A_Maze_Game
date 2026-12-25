@@ -34,7 +34,7 @@ const NODES = [
     story: [
       "Apples lie bruised in the grass, shaken from the branches. Every few minutes the trees shiver, though there is no wind.",
     ],
-    event: { type: "find", item: "rope", text: "A coil of rope hangs from a ladder against a tree. You take it." },
+    event: { type: "find", item: "rope", text: "A coil of rope hangs from a ladder against a tree. I take it." },
     roads: ["flooded_mill", "toll_bridge"],
   },
 
@@ -42,14 +42,14 @@ const NODES = [
     id: "st_agnes", name: "Church of St. Agnes", x: 236, y: 14, kind: "church",
     story: [
       "The bell rings on its own, swaying with each tremor. Inside, a priest is still lighting candles.",
-      "\"They say the sea is the only place the ground does not shake,\" he tells you. He will not leave.",
+      "\"They say the sea is the only place the ground does not shake,\" he tells me. He will not leave.",
     ],
     event: {
       type: "choice",
-      prompt: "He asks you to help him carry the parish records to the cellar.",
+      prompt: "He asks me to help him carry the parish records to the cellar.",
       choices: [
-        { label: "Help him (+1 day)", days: 1, result: "You work through the night. He blesses you as you go." },
-        { label: "Wish him well and leave", days: 0, result: "You leave him to his candles. The bell follows you down the road." },
+        { label: "Help him (+1 day)", days: 1, result: "I work through the night. He blesses me as I go." },
+        { label: "Wish him well and leave", days: 0, result: "I leave him to his candles. The bell follows me down the road." },
       ],
     },
     roads: ["hollow_woods"],
@@ -60,18 +60,18 @@ const NODES = [
       "The mill race has burst its banks. The road is under knee-deep water, cold and brown.",
     ],
     event: { type: "hazard", avoid_with: "boots", delay: 1,
-      fail: "Your shoes fill with water and your feet blister. You have to stop and dry them. (+1 day)",
-      pass: "Your work boots keep you dry. You wade through without stopping." },
+      fail: "My shoes fill with water and my feet blister. I have to stop and dry them. (+1 day)",
+      pass: "My work boots keep me dry. I wade through without stopping." },
     roads: ["hollow_woods", "wagon_ruts"],
   },
   {
     id: "toll_bridge", name: "Toll Bridge", x: 236, y: 50, kind: "road",
     story: [
-      "The toll keeper stands at the bridge with a lantern and a shotgun, the only person you have seen in days.",
+      "The toll keeper stands at the bridge with a lantern and a shotgun, the only person I have seen in days.",
     ],
     event: { type: "hazard", avoid_with: "coins", delay: 2,
-      fail: "You have nothing to pay with. He sends you upriver to the ford. (+2 days)",
-      pass: "You pay him from the coin purse. He lifts the bar without a word." },
+      fail: "I have nothing to pay with. He sends me upriver to the ford. (+2 days)",
+      pass: "I pay him from the coin purse. He lifts the bar without a word." },
     roads: ["wagon_ruts"],
   },
 
@@ -81,8 +81,8 @@ const NODES = [
       "The pines grow so close that noon looks like dusk. Birds have gone silent. Somewhere far behind, something very large takes a step.",
     ],
     event: { type: "hazard", avoid_with: "lantern", delay: 1,
-      fail: "Night falls and you lose the path in the dark. You wait for morning. (+1 day)",
-      pass: "Your lantern keeps the path in sight all through the night." },
+      fail: "Night falls and I lose the path in the dark. I wait for morning. (+1 day)",
+      pass: "My lantern keeps the path in sight all through the night." },
     roads: ["fairhaven", "quarry"],
   },
   {
@@ -104,9 +104,9 @@ const NODES = [
       type: "choice",
       prompt: "She is hungry.",
       choices: [
-        { label: "Share your bread", needs: "bread", days: 0, result: "She eats it all. You point her west and she runs ahead of you." },
-        { label: "Search for her family (+2 days)", days: 2, result: "You find her mother's cart broken in a ditch. Together they go west." },
-        { label: "Leave her", days: 0, result: "You walk on. You do not look back." },
+        { label: "Share my bread", needs: "bread", days: 0, result: "She eats it all. I point her west and she runs ahead of me." },
+        { label: "Search for her family (+2 days)", days: 2, result: "I find her mother's cart broken in a ditch. Together they go west." },
+        { label: "Leave her", days: 0, result: "I walk on. I do not look back." },
       ],
     },
     roads: ["railway_cut"],
@@ -117,8 +117,8 @@ const NODES = [
       "The tremors have split the quarry wall. Boulders have slid across the only path down.",
     ],
     event: { type: "hazard", avoid_with: "rope", delay: 2,
-      fail: "You find a long way round the rim. (+2 days)",
-      pass: "You tie off your rope and climb down the rockfall." },
+      fail: "I find a long way round the rim. (+2 days)",
+      pass: "I tie off my rope and climb down the rockfall." },
     roads: ["railway_cut", "shepherds_hut"],
   },
   {
@@ -144,10 +144,10 @@ const NODES = [
     ],
     event: {
       type: "choice",
-      prompt: "He offers you a bed for the night.",
+      prompt: "He offers me a bed for the night.",
       choices: [
-        { label: "Rest here (+1 day)", days: 1, result: "You sleep properly for the first time since home. In the night the ground shakes and he does not wake." },
-        { label: "Keep walking", days: 0, result: "You thank him and walk on through the dark." },
+        { label: "Rest here (+1 day)", days: 1, result: "I sleep properly for the first time since home. In the night the ground shakes and he does not wake." },
+        { label: "Keep walking", days: 0, result: "I thank him and walk on through the dark." },
       ],
     },
     roads: ["marsh_path", "fort_kessler"],
@@ -156,7 +156,7 @@ const NODES = [
   {
     id: "lighthouse_road", name: "Lighthouse Road", x: 116, y: 14, kind: "coast",
     story: [
-      "You smell salt for the first time. Gulls wheel overhead, hundreds of them, all flying west.",
+      "I smell salt for the first time. Gulls wheel overhead, hundreds of them, all flying west.",
     ],
     roads: ["fishing_hamlet"],
   },
@@ -166,8 +166,8 @@ const NODES = [
       "The causeway across the marsh has sunk in places. Black water creeps over the stones.",
     ],
     event: { type: "hazard", avoid_with: "boots", delay: 1,
-      fail: "You slip into the mud up to your waist and lose most of a day climbing out. (+1 day)",
-      pass: "Your boots grip the wet stones. You cross without trouble." },
+      fail: "I slip into the mud up to my waist and lose most of a day climbing out. (+1 day)",
+      pass: "My boots grip the wet stones. I cross without trouble." },
     roads: ["fishing_hamlet", "cliff_steps"],
   },
   {
@@ -189,7 +189,7 @@ const NODES = [
   {
     id: "cliff_steps", name: "Cliff Steps", x: 86, y: 44, kind: "coast",
     story: [
-      "Two hundred steps are carved down the cliff to the sea. Halfway down you stop to breathe, and see the coast below black with people.",
+      "Two hundred steps are carved down the cliff to the sea. Halfway down I stop to breathe, and see the coast below black with people.",
     ],
     roads: ["port_ellery"],
   },
@@ -206,7 +206,7 @@ const NODES = [
   {
     id: "paradise", name: "Paradise", x: 20, y: 32, kind: "paradise",
     story: [
-      "The Merrow slips out of the harbour. Behind you the coast shrinks to a grey line.",
+      "The Merrow slips out of the harbour. Behind me the coast shrinks to a grey line.",
       "For the first time in weeks, the world is perfectly still.",
     ],
     roads: [],
