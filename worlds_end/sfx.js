@@ -78,16 +78,14 @@ function stop_all_sfx() {
 function start_typing_sound() { start_sfx_loop("text"); }
 function stop_typing_sound() { stop_sfx_loop("text"); }
 
-// Which sound plays when an item is taken (chosen from the debug menu for now)
-const PICKUP_KEY = "worlds_end_pickup_sound";
-let pickup_sound = "pickup_1";
-try { pickup_sound = localStorage.getItem(PICKUP_KEY) || "pickup_1"; } catch (e) { /* storage blocked */ }
-if (!SFX_LIST[pickup_sound]) pickup_sound = "pickup_1";
+// The sound when an item is taken: the 1-bit blip. All four pickup sounds are
+// kept; the debug menu can try the others until the page is reloaded.
+const DEFAULT_PICKUP_SOUND = "pickup_4";
+let pickup_sound = DEFAULT_PICKUP_SOUND;
 
 function play_pickup_sound() { play_sfx(pickup_sound); }
 function choose_pickup_sound(name) {
   pickup_sound = name;
-  try { localStorage.setItem(PICKUP_KEY, name); } catch (e) { /* storage blocked */ }
   play_sfx(name);
 }
 
