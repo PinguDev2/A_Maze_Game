@@ -116,7 +116,8 @@ function curve(g, pts) {
 
 // Drafts: x = centre of the creature, feet = where its feet would be (hidden
 // behind the trees: the forest sits at about y 100-112 and is about 20 pixels
-// tall), scale = size, look = "ink" (near) or "shade" (far, grey).
+// tall), scale = size, look = "ink" (near), "shade" (middle, grey) or
+// "far" (furthest, faint grey).
 // Near giants come out at about 3x the treeline, far ones at about 2x.
 const WINDOW_HORDE_DRAFTS = {
   A: {
@@ -161,6 +162,61 @@ const WINDOW_HORDE_DRAFTS = {
       { d: "stilt", x: 140, feet: 108, scale: 0.5, look: "ink" },
     ],
   },
+  // E-H: Draft D with a few more giants, spread over three depths
+  E: {
+    name: "Eyes in the mist, three depths",
+    eyes: true,
+    giants: [
+      { d: "antlered", x: 112, feet: 101, scale: 0.34, look: "far" },
+      { d: "stilt", x: 232, feet: 101, scale: 0.3, look: "far" },
+      { d: "wraith", x: 26, feet: 104, scale: 0.46, look: "shade" },
+      { d: "antlered", x: 78, feet: 104, scale: 0.46, look: "shade" },
+      { d: "hunched", x: 196, feet: 104, scale: 0.5, look: "shade" },
+      { d: "horned", x: 248, feet: 105, scale: 0.42, look: "shade" },
+      { d: "stilt", x: 146, feet: 108, scale: 0.5, look: "ink" },
+    ],
+  },
+  F: {
+    name: "The crowd closing in",
+    eyes: true,
+    giants: [
+      { d: "stilt", x: 60, feet: 101, scale: 0.3, look: "far" },
+      { d: "crab", x: 128, feet: 101, scale: 0.34, look: "far" },
+      { d: "antlered", x: 204, feet: 101, scale: 0.32, look: "far" },
+      { d: "wraith", x: 96, feet: 104, scale: 0.44, look: "shade" },
+      { d: "horned", x: 160, feet: 104, scale: 0.42, look: "shade" },
+      { d: "antlered", x: 236, feet: 104, scale: 0.44, look: "shade" },
+      { d: "hunched", x: 26, feet: 109, scale: 0.54, look: "ink" },
+      { d: "stilt", x: 196, feet: 109, scale: 0.52, look: "ink" },
+    ],
+  },
+  G: {
+    name: "One close, many far",
+    eyes: true,
+    giants: [
+      { d: "wraith", x: 150, feet: 101, scale: 0.3, look: "far" },
+      { d: "antlered", x: 188, feet: 101, scale: 0.3, look: "far" },
+      { d: "stilt", x: 228, feet: 101, scale: 0.28, look: "far" },
+      { d: "horned", x: 30, feet: 101, scale: 0.3, look: "far" },
+      { d: "hunched", x: 214, feet: 104, scale: 0.44, look: "shade" },
+      { d: "wraith", x: 120, feet: 104, scale: 0.42, look: "shade" },
+      { d: "stilt", x: 70, feet: 110, scale: 0.62, look: "ink" },
+    ],
+  },
+  H: {
+    name: "Staggered ranks",
+    eyes: true,
+    giants: [
+      { d: "horned", x: 40, feet: 101, scale: 0.32, look: "far" },
+      { d: "stilt", x: 138, feet: 101, scale: 0.3, look: "far" },
+      { d: "wraith", x: 236, feet: 101, scale: 0.32, look: "far" },
+      { d: "antlered", x: 88, feet: 104, scale: 0.42, look: "shade" },
+      { d: "crab", x: 186, feet: 104, scale: 0.44, look: "shade" },
+      { d: "wraith", x: 14, feet: 108, scale: 0.5, look: "ink" },
+      { d: "stilt", x: 132, feet: 109, scale: 0.52, look: "ink" },
+      { d: "hunched", x: 234, feet: 108, scale: 0.5, look: "ink" },
+    ],
+  },
 };
 
 const front_cache = new Map();
@@ -179,8 +235,21 @@ function bake_front(design_id, scale) {
   sg.globalCompositeOperation = "destination-in";
   sg.fillStyle = dither_pattern(sg, 2, INK);
   sg.fillRect(0, 0, w, h);
+  // faintest: a solid edge with one pixel in four filled, like a shape seen through fog
+  const far = paint_mask(mask, w, h, 0, INK);
+  const fg = far.getContext("2d");
+  fg.globalCompositeOperation = "destination-in";
+  fg.fillStyle = dither_pattern(fg, 1, INK);
+  fg.fillRect(0, 0, w, h);
+  fg.globalCompositeOperation = "source-over";
+  fg.fillStyle = INK;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!mask[y * w + x]) continue;
+    const edge = x === 0 || y === 0 || x === w - 1 || !mask[y * w + x - 1] || !mask[y * w + x + 1] || !mask[(y - 1) * w + x] || (y < h - 1 && !mask[(y + 1) * w + x]);
+    if (edge) fg.fillRect(x, y, 1, 1);
+  }
   const eyes = d.eyes.map(([x, y]) => [Math.round(x * scale), Math.round(y * scale)]);
-  const baked = { w, h, ink, halo, shade, eyes };
+  const baked = { w, h, ink, halo, shade, far, eyes };
   front_cache.set(key, baked);
   return baked;
 }
@@ -191,7 +260,7 @@ function draw_front_giant(c, giant, now, index, eyes) {
   const top = giant.feet - b.h;
   const left = Math.round(giant.x - b.w / 2);
   const sway = Math.sin(now * (0.55 + index * 0.07) + index * 1.7) * (1.5 + giant.scale * 2);
-  const img = giant.look === "shade" ? b.shade : b.ink;
+  const img = b[giant.look];
   const lean = (r) => Math.round(sway * (1 - r / b.h));
   if (giant.look === "ink") {
     for (let r = 0; r < b.h + 2; r++) c.drawImage(b.halo, 0, r, b.w + 2, 1, left - 1 + lean(r - 1), top - 1 + r, b.w + 2, 1);
@@ -211,6 +280,7 @@ function draw_front_giant(c, giant, now, index, eyes) {
 function draw_window_giants(c, draft_key, tilt, now) {
   const draft = WINDOW_HORDE_DRAFTS[draft_key];
   if (!draft) return;
-  const order = draft.giants.map((g, i) => [g, i]).sort((a, b) => (a[0].look === "shade" ? 0 : 1) - (b[0].look === "shade" ? 0 : 1));
+  const depth = { far: 0, shade: 1, ink: 2 };   // furthest drawn first
+  const order = draft.giants.map((g, i) => [g, i]).sort((a, b) => depth[a[0].look] - depth[b[0].look]);
   for (const [g, i] of order) draw_front_giant(c, { ...g, feet: g.feet + tilt }, now, i, draft.eyes);
 }
