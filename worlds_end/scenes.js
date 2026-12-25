@@ -89,17 +89,31 @@ function draw_cabin_room(ctx) {
 // journal says about them comes from items.js.
 const HOME_OBJECTS = [
   {
-    id: "axe", name: "Axe", box: [35, 52, 15, 44], removable: true, item: "axe",
+    id: "axe", name: "Axe", box: [46, 32, 26, 16], removable: true, item: "axe",
     draw(ctx) {
-      // leaning against the wall beside the door, head up, with a dark edge
-      // so it stands out against the corner post
-      line(ctx, 47, 95, 43, 60, INK, null, 4);
-      line(ctx, 47, 95, 43, 60, PAPER, null, 2);
-      rect(ctx, 35, 53, 14, 11, INK);
-      rect(ctx, 37, 55, 10, 7, PAPER);              // head
-      rect(ctx, 36, 54, 2, 9, PAPER);               // blade edge
-      rect(ctx, 43, 57, 2, 3, INK);                 // eye of the axe
-      dither(ctx, 39, 56, 3, 5, 1, INK);
+      // hanging on two pegs on the wall beside the door, head to the left
+      rect(ctx, 47, 38, 26, 6, INK);                // dark edge so it reads on the logs
+      rect(ctx, 52, 40, 19, 2, PAPER);              // handle
+      rect(ctx, 70, 39, 2, 4, PAPER);               // knob at the end
+      rect(ctx, 55, 44, 2, 2, PAPER);               // pegs
+      rect(ctx, 65, 44, 2, 2, PAPER);
+      rect(ctx, 46, 33, 10, 14, INK);
+      rect(ctx, 48, 35, 6, 10, PAPER);              // head
+      rect(ctx, 47, 34, 2, 12, PAPER);              // blade edge
+      rect(ctx, 51, 39, 2, 2, INK);
+    },
+  },
+  {
+    id: "map", name: "Map", box: [208, 24, 34, 26], removable: true, item: "map",
+    draw(ctx) {
+      // a map pinned to the wall above the bed
+      rect(ctx, 208, 25, 34, 24, INK);
+      rect(ctx, 210, 27, 30, 20, PAPER);
+      rect(ctx, 220, 27, 1, 20, INK); rect(ctx, 230, 27, 1, 20, INK);   // folds
+      line(ctx, 212, 43, 218, 36, INK); line(ctx, 218, 36, 225, 40, INK); line(ctx, 225, 40, 236, 31, INK);
+      rect(ctx, 234, 30, 3, 3, INK);
+      dither(ctx, 211, 28, 7, 5, 1, INK);
+      rect(ctx, 224, 26, 2, 2, PAPER);              // pin
     },
   },
   {

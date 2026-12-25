@@ -7,6 +7,7 @@
 //   journal - the entry written when the player picks it up:
 //             title, text, and a grey note underneath
 //   icon    - draws the item for the backpack, in a box of size * ICON_CELL pixels
+//   slot    - (optional) "map": kept in its own slot instead of the grid
 //
 // To add an item: add an entry here, then place it in the world
 // (HOME_OBJECTS in scenes.js, or a "find" event in world_map.js).
@@ -41,6 +42,21 @@ const ITEM_DEFS = {
       rect(g, 3, 4, 18, 7, PAPER);
       rect(g, 11, 9, 2, 3, INK);
       rect(g, 8, 1, 8, 2, PAPER);
+    },
+  },
+  map: {
+    name: "Local map", weapon: false, size: [2, 2], slot: "map",
+    journal: {
+      title: "Local Map",
+      text: "This map shows me a layout of the local area. This should give me some direction to know where I am going.",
+      note: "Map: Press \"M\" to see a map of the area and plot where you will go.",
+    },
+    icon(g) {
+      rect(g, 2, 4, 20, 16, PAPER);                    // paper
+      rect(g, 8, 4, 1, 16, INK); rect(g, 15, 4, 1, 16, INK);   // folds
+      line(g, 4, 16, 10, 10, INK); line(g, 10, 10, 14, 13, INK); line(g, 14, 13, 20, 7, INK);   // road
+      rect(g, 18, 6, 3, 3, INK);                       // the X
+      dither(g, 3, 5, 4, 4, 1, INK);
     },
   },
   lantern: {

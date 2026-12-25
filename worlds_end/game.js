@@ -26,8 +26,60 @@
   const hint_el = document.getElementById("hint");
   const hand_el = document.getElementById("hand");
   const backpack_button = document.getElementById("open_backpack");
+  const map_button = document.getElementById("toggle_map");
+  const map_wrap = document.getElementById("map_wrap");
   backpack_button.addEventListener("click", () => inventory.open());
+  map_button.addEventListener("click", () => set_map_open(map_wrap.hidden));
   inventory.set_on_change(() => render_satchel());
+  inventory.set_on_map_click(() => set_map_open(true));
+
+  // You can't leave the cabin without these
+  const ESSENTIALS_MESSAGE = "I can't leave without my essentials: A weapon, my backpack, and a map of the land.";
+  function has_essentials() {
+    return (inventory.has("axe") || inventory.has("knife")) && inventory.has("backpack") && inventory.has("map");
+  }
+
+  // The map sits above the scene and journal. It starts hidden; M shows or hides it
+  // once you have one, and the scene and journal grow to fill the space.
+  function set_map_open(open) {
+    if (open && !inventory.has("map")) return;
+    map_wrap.hidden = !open;
+    map_button.textContent = open ? "Hide map (M)" : "Map (M)";
+    resize();
+    show_hint();
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (window.intro_active || e.key.toLowerCase() !== "m" || inventory.is_open()) return;
+    set_map_open(map_wrap.hidden);
+  });
+
+  // ---------- Journal arrows: jump to the start of the previous or next entry ----------
+
+  const story_up = document.getElementById("story_up");
+  const story_down = document.getElementById("story_down");
+
+  function entry_tops() {
+    return [...story_el.children].map((el) => el.offsetTop);
+  }
+  function update_story_arrows() {
+    const top = story_el.scrollTop;
+    story_up.disabled = top <= 1;
+    story_down.disabled = top + story_el.clientHeight >= story_el.scrollHeight - 1;
+  }
+  story_up.addEventListener("click", () => {
+    const top = story_el.scrollTop;
+    const before = entry_tops().filter((t) => t < top - 2);
+    story_el.scrollTo({ top: before.length ? before[before.length - 1] : 0 });
+  });
+  story_down.addEventListener("click", () => {
+    const top = story_el.scrollTop;
+    const next = entry_tops().find((t) => t > top + 2);
+    story_el.scrollTo({ top: next !== undefined ? next : story_el.scrollHeight });
+  });
+  story_el.addEventListener("scroll", update_story_arrows);
+  new ResizeObserver(update_story_arrows).observe(story_el);
+  new MutationObserver(() => requestAnimationFrame(update_story_arrows)).observe(story_el, { childList: true });
   const end_el = document.getElementById("ending");
   const paradise_label = document.getElementById("paradise_label");
 
@@ -292,6 +344,7 @@
     hand_el.textContent = s.hand;
     satchel_el.textContent = s.rest;
     backpack_button.hidden = !s.backpack;
+    map_button.hidden = !inventory.has("map");
   }
 
   function render_day() {
@@ -320,7 +373,11 @@
   function show_hint() {
     if (state.over) { hint_el.textContent = ""; return; }
     if (state.pending_choice) hint_el.textContent = "Choose what to do.";
-    else if (state.node === "home") hint_el.textContent = "Click items in your cabin to grab them.";
+    else if (state.node === "home") {
+      hint_el.textContent = inventory.has("map") && map_wrap.hidden
+        ? "Press M to open your map, then choose a road west."
+        : "Click items in your cabin to grab them.";
+    }
     else hint_el.textContent = "Click a blinking place on the map to travel on. Each road takes 2 days.";
   }
 
@@ -381,6 +438,7 @@
 
   function travel_to(id) {
     if (!reachable().includes(id)) return;
+    if (state.node === "home" && !has_essentials()) { add_story(ESSENTIALS_MESSAGE, "bad"); return; }
     state.travel = { from: state.node, to: id, start: performance.now() };
     play_sfx("travel_steps");
     add_days(ROAD_DAYS);
@@ -414,6 +472,7 @@
     state = new_state();
     end_el.hidden = true;
     inventory.reset();
+    set_map_open(false);
     set_story("Your cabin", [
       "You wake to the subtle rattle of your bed. Then again, and again, followed by a shake so violent it causes cracks in your cabin's ceiling.",
       "Peering out the window, you see it. It's giant, towering above the clouds themselves. Alive? Maybe. It moves like a serpent. Seemingly followed by an army of creatures much smaller than it, but just as terrifying.",
@@ -467,6 +526,11 @@
   scene_canvas.addEventListener("click", (e) => {
     const obj = object_at(to_canvas(scene_canvas, e, SCENE_W, SCENE_H));
     if (!obj) return;
+    if (obj.id === "door") {
+      if (!has_essentials()) add_story(ESSENTIALS_MESSAGE, "bad");
+      else add_story("The road west is waiting. I open my map (M) and choose where to go.");
+      return;
+    }
     if (obj.removable) {
       // it only leaves the room if there's room to carry it
       if (take_item(obj.item)) {

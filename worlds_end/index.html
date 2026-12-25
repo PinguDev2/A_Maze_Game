@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap">
-<link rel="stylesheet" href="style.css?v=202612252202">
+<link rel="stylesheet" href="style.css?v=202612252215">
 </head>
 <body>
 <header id="top_bar">
@@ -44,7 +44,7 @@
   <div id="day" aria-live="polite">Day 0 of ??</div>
 </header>
 
-<section id="map_wrap" aria-label="Map">
+<section id="map_wrap" hidden aria-label="Map">
   <div id="map_frame">
     <canvas id="map"></canvas>
     <span id="paradise_label">PARADISE</span>
@@ -57,33 +57,44 @@
   </div>
   <aside id="panel">
     <h2 id="place_name">Your cabin - Day 0</h2>
-    <div id="story" aria-live="polite"></div>
+    <div id="story_wrap">
+      <div id="story" aria-live="polite"></div>
+      <button id="story_up" type="button" aria-label="Previous entry" title="Previous entry">&#9650;</button>
+      <button id="story_down" type="button" aria-label="Next entry" title="Next entry">&#9660;</button>
+    </div>
     <div id="choices"></div>
     <p id="hint"></p>
     <div id="satchel_row">
       <div><span class="label">Carrying</span> <span id="hand">Nothing</span></div>
-      <div><span id="satchel">Pockets (0/2): Empty</span> <button id="open_backpack" type="button" hidden>Backpack (B)</button></div>
+      <div><span id="satchel">Pockets (0/2): Empty</span> <button id="open_backpack" type="button" hidden>Backpack (B)</button> <button id="toggle_map" type="button" hidden>Map (M)</button></div>
     </div>
   </aside>
 </main>
 
 <div id="inventory" hidden>
-  <div class="inv_card" role="dialog" aria-label="Backpack">
-    <h2>Backpack</h2>
-    <div class="inv_body">
-      <div id="inv_grid"></div>
-      <div class="inv_side">
-        <p class="inv_label">Carrying</p>
+  <div class="inv_layout">
+    <div class="inv_side_col">
+      <div class="inv_card inv_slot_card">
+        <h2>Carrying</h2>
         <button id="inv_carry" type="button" aria-label="Carrying slot"></button>
         <p id="inv_carry_name">Empty hands</p>
-        <div class="inv_turn">
-          <button id="inv_rotate_left" type="button" title="Turn left (Q)">&#8634; Q</button>
-          <button id="inv_rotate_right" type="button" title="Turn right (E)">E &#8635;</button>
-        </div>
+      </div>
+      <div class="inv_card inv_slot_card">
+        <h2>Map</h2>
+        <button id="inv_map" type="button" aria-label="Map slot" disabled></button>
+        <p id="inv_map_name">No map</p>
       </div>
     </div>
-    <p id="inv_info"></p>
-    <button id="inv_close" type="button">Close (B)</button>
+    <div class="inv_card" role="dialog" aria-label="Backpack">
+      <h2>Backpack</h2>
+      <div id="inv_grid"></div>
+      <div class="inv_turn">
+        <button id="inv_rotate_left" type="button" title="Turn left (Q)">&#8634; Q</button>
+        <button id="inv_rotate_right" type="button" title="Turn right (E)">E &#8635;</button>
+      </div>
+      <p id="inv_info"></p>
+      <button id="inv_close" type="button">Close (B)</button>
+    </div>
   </div>
 </div>
 
@@ -108,17 +119,17 @@
   <button id="intro_skip" type="button" hidden>Skip &#8250;</button>
 </div>
 
-<script src="pixel.js?v=202612252202"></script>
-<script src="items.js?v=202612252202"></script>
-<script src="world_map.js?v=202612252202"></script>
-<script src="scenes.js?v=202612252202"></script>
-<script src="monsters.js?v=202612252202"></script>
-<script src="sfx.js?v=202612252202"></script>
-<script src="music.js?v=202612252202"></script>
-<script src="inventory.js?v=202612252202"></script>
-<script src="intro_horde.js?v=202612252202"></script>
-<script src="intro.js?v=202612252202"></script>
-<script src="debug.js?v=202612252202"></script>
-<script src="game.js?v=202612252202"></script>
+<script src="pixel.js?v=202612252215"></script>
+<script src="items.js?v=202612252215"></script>
+<script src="world_map.js?v=202612252215"></script>
+<script src="scenes.js?v=202612252215"></script>
+<script src="monsters.js?v=202612252215"></script>
+<script src="sfx.js?v=202612252215"></script>
+<script src="music.js?v=202612252215"></script>
+<script src="inventory.js?v=202612252215"></script>
+<script src="intro_horde.js?v=202612252215"></script>
+<script src="intro.js?v=202612252215"></script>
+<script src="debug.js?v=202612252215"></script>
+<script src="game.js?v=202612252215"></script>
 </body>
 </html>

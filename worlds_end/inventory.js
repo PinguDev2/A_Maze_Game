@@ -5,6 +5,7 @@
 //  - Backpack: a 6 x 6 grid, like Resident Evil. Every item takes its own
 //    number of squares and can be turned left or right to make it fit.
 //    Press B (or the Backpack button) to open it.
+//  - Map: kept in its own slot beside the backpack. Clicking it (or M) shows the map.
 
 const GRID_W = 6;
 const GRID_H = 6;
@@ -12,11 +13,14 @@ const POCKET_SLOTS = 2;
 
 const inventory = (() => {
   let has_backpack = false;
+  let has_map = false;
   let pockets = [];          // item ids, before the backpack
   let carrying = null;       // item id in hand
   let grid = [];             // { id, x, y, rot }  rot 0-3, quarter turns to the right
   let held = null;           // item lifted out while rearranging: { id, rot, from }
   let on_change = () => {};
+  let on_map_click = () => {};
+  const map_el = document.getElementById("inv_map");
 
   const screen = document.getElementById("inventory");
   const grid_el = document.getElementById("inv_grid");
@@ -61,7 +65,11 @@ const inventory = (() => {
     return ids;
   }
 
-  function has(id) { return id === "backpack" ? has_backpack : all_ids().includes(id); }
+  function has(id) {
+    if (id === "backpack") return has_backpack;
+    if (id === "map") return has_map;
+    return all_ids().includes(id);
+  }
 
   // Try to pick something up. Returns { ok, message } - message explains a refusal.
   function take(id) {
@@ -75,6 +83,7 @@ const inventory = (() => {
       changed();
       return { ok: true };
     }
+    if (def.slot === "map") { has_map = true; changed(); return { ok: true }; }
     if (def.weapon && !carrying) { carrying = id; changed(); return { ok: true }; }
     if (!has_backpack) {
       if (pockets.length >= POCKET_SLOTS) {
@@ -99,7 +108,7 @@ const inventory = (() => {
   }
 
   function reset() {
-    has_backpack = false; pockets = []; carrying = null; grid = []; held = null;
+    has_backpack = false; has_map = false; pockets = []; carrying = null; grid = []; held = null;
     close();
     changed();
   }
@@ -207,6 +216,15 @@ const inventory = (() => {
     }
     carry_el.classList.toggle("can_drop", !!(held && ITEM_DEFS[held.id].weapon));
     document.getElementById("inv_carry_name").textContent = carrying ? ITEM_DEFS[carrying].name : "Empty hands";
+    map_el.innerHTML = "";
+    if (has_map) {
+      const img = document.createElement("img");
+      img.src = icon_for("map", 0).toDataURL();
+      img.alt = "Local map";
+      map_el.appendChild(img);
+    }
+    map_el.disabled = !has_map;
+    document.getElementById("inv_map_name").textContent = has_map ? "Open map (M)" : "No map";
     info_el.textContent = held
       ? `Holding: ${ITEM_DEFS[held.id].name}. Click a space to put it down. Q / E to turn it.`
       : "Click an item to pick it up and move it. Weapons can go in your hands.";
@@ -288,6 +306,7 @@ const inventory = (() => {
     return s ? { x: s.x, y: s.y, rot: s.rot } : "carry";
   }
 
+  map_el.addEventListener("click", () => { if (has_map) { close(); on_map_click(); } });
   document.getElementById("inv_rotate_left").addEventListener("click", () => rotate(-1));
   document.getElementById("inv_rotate_right").addEventListener("click", () => rotate(1));
   document.getElementById("inv_close").addEventListener("click", close);
@@ -306,5 +325,6 @@ const inventory = (() => {
     take, has, remove, reset, summary, all_ids, open, close, toggle, is_open,
     has_backpack: () => has_backpack,
     set_on_change(fn) { on_change = fn; },
+    set_on_map_click(fn) { on_map_click = fn; },
   };
 })();
