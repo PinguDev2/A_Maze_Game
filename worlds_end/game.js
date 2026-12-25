@@ -65,7 +65,7 @@
   function update_story_arrows() {
     const top = story_el.scrollTop;
     story_up.disabled = top <= 1;
-    story_down.disabled = top + story_el.clientHeight >= story_el.scrollHeight - 1;
+    story_down.disabled = !entry_tops().some((t) => t > top + 2);   // no later entry to jump to
   }
   story_up.addEventListener("click", () => {
     const top = story_el.scrollTop;
@@ -307,6 +307,8 @@
   function set_story(title, paragraphs) {
     place_el.textContent = `${title} - Day ${state.day}`;
     story_el.innerHTML = "";
+    story_el.style.paddingBottom = "0px";
+    story_el.scrollTop = 0;
     paragraphs.forEach((text) => {
       const p = document.createElement("p");
       p.textContent = text;
@@ -314,12 +316,21 @@
     });
   }
 
+  // A new entry jumps to the top of the journal. Empty space is added under the
+  // last entry so even a short one can sit at the top.
+  function snap_to_entry(el) {
+    const last = story_el.lastElementChild;
+    const space = Math.max(0, story_el.clientHeight - (last.offsetTop + last.offsetHeight - el.offsetTop));
+    story_el.style.paddingBottom = space + "px";
+    story_el.scrollTo({ top: el.offsetTop });
+  }
+
   function add_story(text, cls) {
     const p = document.createElement("p");
     p.textContent = text;
     if (cls) p.className = cls;
     story_el.appendChild(p);
-    story_el.scrollTop = story_el.scrollHeight;
+    snap_to_entry(p);
   }
 
   // A journal entry for an item: title, a dashed rule, the text and a grey note
@@ -336,7 +347,7 @@
     note.textContent = j.note;
     box.append(title, text, note);
     story_el.appendChild(box);
-    story_el.scrollTop = story_el.scrollHeight;
+    snap_to_entry(box);
   }
 
   function render_satchel() {
