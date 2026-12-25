@@ -19,20 +19,16 @@
     e.stopPropagation();
     const action = e.target.dataset.action;
     if (!action) return;
-    if (action !== "pickup" && action !== "fog") set_open(false);   // stay open so drafts can be compared
+    if (action !== "pickup") set_open(false);   // stay open so pickup sounds can be compared
     if (action === "title") window.show_title_screen();
     if (action === "intro") window.replay_intro();
     if (action === "pickup") { choose_pickup_sound(e.target.dataset.sound); mark_chosen(); }
-    if (action === "fog") { window.preview_fog(e.target.dataset.fog); mark_chosen(); }
   });
 
   // tick the pickup sound that's in use
   function mark_chosen() {
     menu.querySelectorAll("[data-sound]").forEach((b) => {
       b.classList.toggle("chosen", b.dataset.sound === pickup_sound);
-    });
-    menu.querySelectorAll("[data-fog]").forEach((b) => {
-      b.classList.toggle("chosen", b.dataset.fog === fog_draft);
     });
   }
   mark_chosen();

@@ -49,12 +49,6 @@
     show_hint();
   }
 
-  // Debug: show the map with one fog draft (even without the map item)
-  window.preview_fog = (key) => {
-    set_fog_draft(key);
-    set_map_open(true, true);
-  };
-
   document.addEventListener("keydown", (e) => {
     if (window.intro_active || e.key.toLowerCase() !== "m" || inventory.is_open()) return;
     set_map_open(map_wrap.hidden);
