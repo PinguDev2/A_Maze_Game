@@ -24,7 +24,6 @@
   const textbox_text = document.getElementById("intro_text");
   const start_screen = document.getElementById("intro_start");
   const skip_button = document.getElementById("intro_skip");
-  const draft_label = document.getElementById("intro_draft_label");
   canvas.width = W; canvas.height = H;
 
   window.intro_active = true;     // music.js waits for the intro to finish
@@ -281,7 +280,7 @@
 
 
 
-  // ---------- The storm ceiling in the final frame (drafts to choose from) ----------
+  // ---------- The storm ceiling in the final frame ----------
   //
   // Rows of overlapping puffs of mixed sizes, drifting slowly left to right and
   // wrapping round. Rows are drawn top first, so each lower row's rounded edge
@@ -290,26 +289,16 @@
   // so there are no sky gaps.
   //   cover  = how much of the final frame the clouds fill (0.1 = 10%)
   //   speeds = pixels per second for each row, bottom row first
-  //   bob    = how far the puffs gently rise and fall (pixels)
   //   stragglers = small loose puffs drifting below the main edge
 
   const FINAL_TILT = 285;
   const CLOUD_SPAN = W + 240;      // the strip of cloud that wraps round as it drifts
-  const CLOUD_DRAFTS = {
-    A: { name: "Drifting storm", cover: 0.25, rows: 3, gap: 17, count: 7, rx: [24, 58], ry: [9, 20], jitter: 8, speeds: [3, 3, 3], seed: 9 },
-    B: { name: "Layered drift", cover: 0.3, rows: 4, gap: 13, count: 6, rx: [30, 62], ry: [10, 21], jitter: 6, speeds: [4.5, 3.2, 2.2, 1.4], seed: 12 },
-    C: { name: "Ragged storm", cover: 0.2, rows: 3, gap: 13, count: 8, rx: [16, 52], ry: [7, 18], jitter: 10, speeds: [2.5, 2.5, 2.5], seed: 31, stragglers: 6 },
-    D: { name: "Thin dark band", cover: 0.13, rows: 2, gap: 9, count: 7, rx: [28, 54], ry: [6, 11], jitter: 4, speeds: [5, 4], seed: 44, bob: 1.5, dark: true },
-  };
-  const CLOUD_KEY = "worlds_end_intro_cloud_draft";
-  let cloud_draft = "A";
-  try { cloud_draft = localStorage.getItem(CLOUD_KEY) || "A"; } catch (e) { /* storage blocked */ }
-  if (!CLOUD_DRAFTS[cloud_draft]) cloud_draft = "A";
+  const CLOUDS = { cover: 0.2, rows: 3, gap: 13, rx: [16, 52], ry: [7, 18], jitter: 10, speeds: [2.5, 2.5, 2.5], seed: 31, stragglers: 6 };
 
-  const cloud_cache = {};
-  function cloud_layout(key) {
-    if (cloud_cache[key]) return cloud_cache[key];
-    const d = CLOUD_DRAFTS[key];
+  let cloud_cache = null;
+  function cloud_layout() {
+    if (cloud_cache) return cloud_cache;
+    const d = CLOUDS;
     const random = make_random(d.seed);
     const avg_ry = (d.ry[0] + d.ry[1]) / 2;
     // the bottom row sits so its lower edge lands at `cover` of the frame
@@ -340,8 +329,8 @@
     for (let i = 0; i < (d.stragglers || 0); i++) {
       stragglers.push({ x: random() * CLOUD_SPAN, y: bottom + 10 + random() * 8, rx: 9 + random() * 9, ry: 4 + random() * 3, phase: random() * 6.3 });
     }
-    cloud_cache[key] = { bottom, rows, stragglers, top: bottom - (d.rows - 1) * d.gap };
-    return cloud_cache[key];
+    cloud_cache = { bottom, rows, stragglers, top: bottom - (d.rows - 1) * d.gap };
+    return cloud_cache;
   }
 
   // fills part of an ellipse: from `from` (0 = its top, 1 = its bottom) down
@@ -371,16 +360,16 @@
   }
 
   function cloud_ceiling(c, tilt, now) {
-    const d = CLOUD_DRAFTS[cloud_draft];
-    const L = cloud_layout(cloud_draft);
+    const d = CLOUDS;
+    const L = cloud_layout();
     if (L.bottom + d.ry[1] + 20 + tilt < 0) return;   // only the final frame looks high enough to see them
     // grey cloud behind everything, down to just above the bottom row: no sky gaps
     const back = Math.max(0, L.bottom + tilt - d.ry[0] * 0.5);
     rect(c, 0, 0, W, back, PAPER);
     dither(c, 0, 0, W, back, 1, INK);
     for (const { r, speed, puffs } of L.rows) {
-      const level = Math.min(3, 2 + (r > 1 || (d.dark && r > 0) ? 1 : 0));
-      draw_puffs(c, puffs, speed, tilt, now, d.bob, level, r > 0 || d.dark);
+      const level = r > 1 ? 3 : 2;                 // higher rows are darker
+      draw_puffs(c, puffs, speed, tilt, now, 0, level, r > 0);
     }
     if (L.stragglers.length) draw_puffs(c, L.stragglers, 5, tilt, now, 1, 2, false);
   }
@@ -749,7 +738,6 @@
     finish_text = null;
     continue_text = null;
     textbox.hidden = true;
-    draft_label.hidden = true;
     overlay.classList.remove("leaving");
     overlay.hidden = false;
     window.intro_active = true;
@@ -781,20 +769,6 @@
   window.replay_intro = () => {
     reset_intro();
     play_intro();
-  };
-  // Shows the final frame of the intro with one cloud draft, and remembers the
-  // choice for the full cutscene. Skip leaves the preview.
-  window.preview_clouds = (key) => {
-    cloud_draft = key;
-    try { localStorage.setItem(CLOUD_KEY, key); } catch (e) { /* storage blocked */ }
-    reset_intro();
-    start_screen.hidden = true;
-    skip_button.hidden = false;
-    birds_start = performance.now() / 1000 - 9;
-    set_shot(look_up_shot(FINAL_TILT));
-    draft_label.textContent = `Clouds ${key}: ${CLOUD_DRAFTS[key].name}`;
-    draft_label.hidden = false;
-    if (!running) { running = true; requestAnimationFrame(render); }
   };
 
   // ---------- Layout and input ----------

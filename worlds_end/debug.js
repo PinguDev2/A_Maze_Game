@@ -22,7 +22,6 @@
     set_open(false);
     if (action === "title") window.show_title_screen();
     if (action === "intro") window.replay_intro();
-    if (action === "clouds") window.preview_clouds(e.target.dataset.draft);
   });
 
   // clicking anywhere else closes the menu
