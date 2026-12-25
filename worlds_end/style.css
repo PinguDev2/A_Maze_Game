@@ -493,3 +493,13 @@ a:focus-visible, button:focus-visible {
 @media (max-width: 500px) {
   #debug { padding: 0 5px; font-size: 11px; }
 }
+
+.debug_heading {
+  margin: 0;
+  padding: 8px 12px 4px;
+  font: 400 10px/1 "Silkscreen", monospace;
+  color: var(--dim);
+  border-top: 1px solid var(--dim);
+}
+
+#debug_menu button.chosen::after { content: " \2713"; }

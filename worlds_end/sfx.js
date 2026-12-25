@@ -19,6 +19,10 @@ const SFX_LIST = {
   giant_step: 0.85,
   title_hit: 0.75,
   item_pickup: 0.6,
+  pickup_1: 0.8,        // pickup drafts: satchel rustle, wooden knock, muted chime, 1-bit blip
+  pickup_2: 0.8,
+  pickup_3: 0.7,
+  pickup_4: 0.6,
   choice_click: 0.6,
   travel_steps: 0.7,
 };
@@ -73,6 +77,19 @@ function stop_all_sfx() {
 }
 function start_typing_sound() { start_sfx_loop("text"); }
 function stop_typing_sound() { stop_sfx_loop("text"); }
+
+// Which sound plays when an item is taken (chosen from the debug menu for now)
+const PICKUP_KEY = "worlds_end_pickup_sound";
+let pickup_sound = "pickup_1";
+try { pickup_sound = localStorage.getItem(PICKUP_KEY) || "pickup_1"; } catch (e) { /* storage blocked */ }
+if (!SFX_LIST[pickup_sound]) pickup_sound = "pickup_1";
+
+function play_pickup_sound() { play_sfx(pickup_sound); }
+function choose_pickup_sound(name) {
+  pickup_sound = name;
+  try { localStorage.setItem(PICKUP_KEY, name); } catch (e) { /* storage blocked */ }
+  play_sfx(name);
+}
 
 function update_sfx_button() {
   const button = document.getElementById("sfx");

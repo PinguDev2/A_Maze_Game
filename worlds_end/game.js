@@ -280,7 +280,7 @@
   }
 
   function take_item(id) {
-    play_sfx("item_pickup");
+    play_pickup_sound();
     if (!state.satchel.includes(id)) state.satchel.push(id);
     render_satchel();
   }
