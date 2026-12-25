@@ -1,0 +1,180 @@
+// World's End - every item the player can pick up.
+//
+// Each item has:
+//   name    - short name shown in lists
+//   weapon  - true if it can go in the "Carrying" slot
+//   size    - [width, height] in backpack grid squares (before rotating)
+//   journal - the entry written when the player picks it up:
+//             title, text, and a grey note underneath
+//   icon    - draws the item for the backpack, in a box of size * ICON_CELL pixels
+//
+// To add an item: add an entry here, then place it in the world
+// (HOME_OBJECTS in scenes.js, or a "find" event in world_map.js).
+
+const ICON_CELL = 12;   // pixels per backpack square in an item's icon
+
+const ITEM_DEFS = {
+  axe: {
+    name: "Axe", weapon: true, size: [1, 3],
+    journal: {
+      title: "My Trusty Axe",
+      text: "It ain't much. But I know wherever I am going, I will need this.",
+      note: "Axe: A weapon and a tool.",
+    },
+    icon(g) {
+      rect(g, 5, 6, 2, 30, PAPER);                 // handle
+      rect(g, 2, 3, 8, 6, PAPER);                  // head
+      rect(g, 1, 4, 2, 4, PAPER);                  // blade edge
+      rect(g, 7, 5, 2, 2, INK);
+      dither(g, 5, 12, 2, 22, 2, INK);             // grain on the handle
+    },
+  },
+  backpack: {
+    name: "Backpack", weapon: false, size: [2, 2],
+    journal: {
+      title: "My Backpack",
+      text: "It's seen better days, but this backpack will be critical to my days ahead.",
+      note: "Backpack: Increases the amount of items you can carry.\nPress \"B\" to open your backpack.",
+    },
+    icon(g) {
+      outline(g, 3, 4, 18, 18, PAPER);
+      rect(g, 3, 4, 18, 7, PAPER);
+      rect(g, 11, 9, 2, 3, INK);
+      rect(g, 8, 1, 8, 2, PAPER);
+    },
+  },
+  lantern: {
+    name: "Oil lantern", weapon: false, size: [1, 2],
+    journal: {
+      title: "Father's Lantern",
+      text: "Half full of oil and twice as old as me. The nights out there will be long.",
+      note: "Lantern: Lights the way on dark roads.",
+    },
+    icon(g) {
+      rect(g, 4, 1, 4, 2, PAPER);
+      outline(g, 2, 4, 8, 15, PAPER);
+      dither(g, 3, 6, 6, 11, 2, PAPER);
+      rect(g, 1, 19, 10, 3, PAPER);
+    },
+  },
+  letter: {
+    name: "Sealed letter", weapon: false, size: [1, 1],
+    journal: {
+      title: "A Sealed Letter",
+      text: "My sister's hand, sealed with wax. \"Do not open until you reach the sea.\" I'll keep my promise.",
+      note: "Letter: Keep it safe.",
+    },
+    icon(g) {
+      rect(g, 1, 3, 10, 7, PAPER);
+      line(g, 1, 3, 6, 7, INK);
+      line(g, 6, 7, 10, 3, INK);
+      rect(g, 5, 6, 2, 2, INK);
+    },
+  },
+  bread: {
+    name: "Loaf of bread", weapon: false, size: [2, 1],
+    journal: {
+      title: "Yesterday's Bread",
+      text: "Wrapped in a cloth. Not much of a meal, but someone on the road may need it more than me.",
+      note: "Bread: Food. It can be shared.",
+    },
+    icon(g) {
+      rect(g, 4, 2, 16, 2, PAPER);
+      rect(g, 2, 4, 20, 7, PAPER);
+      dither(g, 3, 5, 18, 5, 1, INK);
+      line(g, 8, 4, 10, 7, INK);
+      line(g, 13, 4, 15, 7, INK);
+    },
+  },
+  portrait: {
+    name: "Family portrait", weapon: false, size: [2, 2],
+    journal: {
+      title: "Family Portrait",
+      text: "The only photograph of all of us together. I couldn't leave it hanging on the nail.",
+      note: "Portrait: A keepsake.",
+    },
+    icon(g) {
+      outline(g, 2, 2, 20, 20, PAPER);
+      outline(g, 4, 4, 16, 16, PAPER);
+      dither(g, 5, 5, 14, 14, 1, PAPER);
+      [[8, 8], [14, 7]].forEach(([x, y]) => { rect(g, x, y, 3, 3, PAPER); rect(g, x - 1, y + 4, 5, 6, PAPER); });
+    },
+  },
+  coat: {
+    name: "Father's coat", weapon: false, size: [2, 3],
+    journal: {
+      title: "Father's Coat",
+      text: "Heavy wool, patched at the elbows. It still smells of his pipe. It'll keep the cold off.",
+      note: "Coat: Keeps you warm.",
+    },
+    icon(g) {
+      rect(g, 8, 2, 8, 4, PAPER);
+      rect(g, 4, 6, 16, 28, PAPER);
+      dither(g, 5, 7, 14, 26, 2, INK);
+      rect(g, 11, 6, 2, 28, INK);
+      rect(g, 1, 8, 3, 18, PAPER);
+      rect(g, 20, 8, 3, 18, PAPER);
+    },
+  },
+  boots: {
+    name: "Work boots", weapon: false, size: [2, 2],
+    journal: {
+      title: "My Work Boots",
+      text: "Oiled last winter. Good for wet roads and long miles.",
+      note: "Boots: Better footing on wet ground.",
+    },
+    icon(g) {
+      [3, 13].forEach((x) => {
+        rect(g, x, 3, 5, 14, PAPER);
+        rect(g, x, 16, 9, 5, PAPER);
+        dither(g, x + 1, 4, 3, 11, 2, INK);
+      });
+    },
+  },
+  knife: {
+    name: "Grandfather's knife", weapon: true, size: [1, 2],
+    journal: {
+      title: "Grandfather's Knife",
+      text: "Wrapped in oilcloth at the bottom of the chest. Still sharp. He'd want me to have it.",
+      note: "Knife: A small weapon and a tool.",
+    },
+    icon(g) {
+      rect(g, 5, 1, 2, 12, PAPER);                 // blade
+      rect(g, 4, 3, 1, 9, PAPER);
+      rect(g, 2, 13, 8, 2, PAPER);                 // guard
+      rect(g, 5, 15, 2, 8, PAPER);                 // handle
+      dither(g, 5, 16, 2, 6, 2, INK);
+    },
+  },
+  coins: {
+    name: "Coin purse", weapon: false, size: [1, 1],
+    journal: {
+      title: "Mother's Coin Purse",
+      text: "Tucked under my pillow. Enough for a toll. Perhaps a passage.",
+      note: "Coins: Money for tolls and passage.",
+    },
+    icon(g) {
+      rect(g, 4, 1, 4, 2, PAPER);
+      rect(g, 2, 3, 8, 8, PAPER);
+      dither(g, 3, 5, 6, 5, 1, INK);
+      rect(g, 5, 3, 2, 1, INK);
+    },
+  },
+  rope: {
+    name: "Coil of rope", weapon: false, size: [2, 2],
+    journal: {
+      title: "A Coil of Rope",
+      text: "Left hanging from a ladder. Strong enough to climb with, or to tie things down.",
+      note: "Rope: For climbing and binding.",
+    },
+    icon(g) {
+      for (let r = 10; r >= 4; r -= 3) {
+        outline(g, 12 - r, 12 - r, r * 2, r * 2, PAPER);
+      }
+      rect(g, 18, 18, 4, 4, PAPER);
+    },
+  },
+};
+
+// The short names, used by the story and the map
+const ITEMS = Object.fromEntries(Object.entries(ITEM_DEFS).map(([id, d]) => [id, d.name]));

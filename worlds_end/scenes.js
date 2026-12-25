@@ -85,15 +85,45 @@ function draw_cabin_room(ctx) {
   rect(ctx, 183, 28, 3, 2, PAPER);
 }
 
-// Things in the room you can click. Removable ones go into your satchel.
+// Things in the room you can click. Removable ones are picked up; what the
+// journal says about them comes from items.js.
 const HOME_OBJECTS = [
+  {
+    id: "axe", name: "Axe", box: [35, 52, 15, 44], removable: true, item: "axe",
+    draw(ctx) {
+      // leaning against the wall beside the door, head up, with a dark edge
+      // so it stands out against the corner post
+      line(ctx, 47, 95, 43, 60, INK, null, 4);
+      line(ctx, 47, 95, 43, 60, PAPER, null, 2);
+      rect(ctx, 35, 53, 14, 11, INK);
+      rect(ctx, 37, 55, 10, 7, PAPER);              // head
+      rect(ctx, 36, 54, 2, 9, PAPER);               // blade edge
+      rect(ctx, 43, 57, 2, 3, INK);                 // eye of the axe
+      dither(ctx, 39, 56, 3, 5, 1, INK);
+    },
+  },
+  {
+    id: "backpack", name: "Backpack", box: [134, 78, 25, 18], removable: true, item: "backpack",
+    draw(ctx) {
+      // slumped on the floor under the table
+      rect(ctx, 136, 82, 21, 14, INK);
+      outline(ctx, 136, 82, 21, 14, PAPER);
+      dither(ctx, 137, 83, 19, 12, 1, PAPER);
+      rect(ctx, 135, 80, 23, 6, PAPER);           // flap
+      rect(ctx, 145, 84, 3, 3, INK);              // buckle
+      rect(ctx, 146, 85, 1, 1, PAPER);
+      rect(ctx, 139, 86, 2, 9, PAPER);            // straps
+      rect(ctx, 152, 86, 2, 9, PAPER);
+      line(ctx, 140, 80, 146, 78, PAPER);         // handle loop
+      line(ctx, 146, 78, 152, 80, PAPER);
+    },
+  },
   {
     id: "door", name: "Door", box: [7, 33, 30, 63], removable: false,
     text: "The road west is waiting. When you are ready, choose a road on the map above.",
   },
   {
     id: "lantern", name: "Oil lantern", box: [124, 56, 11, 16], removable: true, item: "lantern",
-    text: "Father's oil lantern, half full. The nights will be long.",
     draw(ctx, t) {
       rect(ctx, 128, 57, 3, 2, PAPER);
       outline(ctx, 125, 59, 9, 12, PAPER);
@@ -104,7 +134,6 @@ const HOME_OBJECTS = [
   },
   {
     id: "letter", name: "Sealed letter", box: [138, 67, 13, 5], removable: true, item: "letter",
-    text: "A letter in your sister's hand, sealed with wax. 'Do not open until you reach the sea.'",
     draw(ctx) {
       rect(ctx, 139, 68, 11, 4, PAPER);
       line(ctx, 139, 68, 144, 70, INK);
@@ -114,7 +143,6 @@ const HOME_OBJECTS = [
   },
   {
     id: "bread", name: "Loaf of bread", box: [153, 64, 15, 8], removable: true, item: "bread",
-    text: "Yesterday's bread, wrapped in a cloth. Someone on the road may need it more than you.",
     draw(ctx) {
       rect(ctx, 156, 65, 9, 1, PAPER);
       rect(ctx, 154, 66, 13, 6, PAPER);
@@ -125,7 +153,6 @@ const HOME_OBJECTS = [
   },
   {
     id: "portrait", name: "Family portrait", box: [134, 26, 20, 24], removable: true, item: "portrait",
-    text: "The only photograph of all of you together. You take it down from its nail.",
     draw(ctx) {
       rect(ctx, 135, 27, 18, 22, INK);
       outline(ctx, 134, 26, 20, 24, PAPER);
@@ -139,7 +166,6 @@ const HOME_OBJECTS = [
   },
   {
     id: "coat", name: "Father's coat", box: [176, 29, 17, 34], removable: true, item: "coat",
-    text: "Heavy wool, patched at the elbows. It still smells of pipe smoke.",
     draw(ctx) {
       rect(ctx, 181, 30, 7, 4, PAPER);
       rect(ctx, 178, 34, 13, 28, PAPER);
@@ -151,7 +177,6 @@ const HOME_OBJECTS = [
   },
   {
     id: "boots", name: "Work boots", box: [180, 86, 16, 10], removable: true, item: "boots",
-    text: "Your work boots, oiled last winter. Good for wet roads.",
     draw(ctx) {
       [181, 189].forEach((x) => {
         rect(ctx, x, 87, 4, 7, PAPER);

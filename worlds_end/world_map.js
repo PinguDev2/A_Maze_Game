@@ -12,17 +12,7 @@
 const DAY_LIMIT = 30;
 const ROAD_DAYS = 2;
 
-const ITEMS = {
-  lantern: "Oil lantern",
-  boots: "Work boots",
-  coat: "Father's coat",
-  bread: "Loaf of bread",
-  letter: "Sealed letter",
-  portrait: "Family portrait",
-  coins: "Coin purse",
-  knife: "Grandfather's knife",
-  rope: "Coil of rope",
-};
+// Items (names, sizes, journal entries) are defined in items.js.
 
 const NODES = [
   {

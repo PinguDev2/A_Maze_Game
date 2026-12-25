@@ -24,6 +24,10 @@
   const choices_el = document.getElementById("choices");
   const satchel_el = document.getElementById("satchel");
   const hint_el = document.getElementById("hint");
+  const hand_el = document.getElementById("hand");
+  const backpack_button = document.getElementById("open_backpack");
+  backpack_button.addEventListener("click", () => inventory.open());
+  inventory.set_on_change(() => render_satchel());
   const end_el = document.getElementById("ending");
   const paradise_label = document.getElementById("paradise_label");
 
@@ -42,7 +46,6 @@
       shown_day: 0,              // animates towards day, for the horde and the counter
       node: "home",
       visited: ["home"],
-      satchel: [],
       removed: [],               // home objects taken
       chest_open: false,
       found_coins: false,
@@ -267,10 +270,28 @@
     story_el.scrollTop = story_el.scrollHeight;
   }
 
+  // A journal entry for an item: title, a dashed rule, the text and a grey note
+  function add_item_entry(id) {
+    const j = ITEM_DEFS[id].journal;
+    const box = document.createElement("div");
+    box.className = "item_entry";
+    const title = document.createElement("h3");
+    title.textContent = j.title;
+    const text = document.createElement("p");
+    text.textContent = j.text;
+    const note = document.createElement("p");
+    note.className = "note";
+    note.textContent = j.note;
+    box.append(title, text, note);
+    story_el.appendChild(box);
+    story_el.scrollTop = story_el.scrollHeight;
+  }
+
   function render_satchel() {
-    satchel_el.textContent = state.satchel.length
-      ? state.satchel.map((id) => ITEMS[id]).join(" · ")
-      : "Empty";
+    const s = inventory.summary();
+    hand_el.textContent = s.hand;
+    satchel_el.textContent = s.rest;
+    backpack_button.hidden = !s.backpack;
   }
 
   function render_day() {
@@ -279,10 +300,17 @@
     day_el.textContent = `Day ${shown} of ??`;
   }
 
+  // Picks an item up and writes its journal entry. Returns false if there's no room.
   function take_item(id) {
+    const result = inventory.take(id);
+    if (!result.ok) {
+      add_story(result.message, "bad");
+      return false;
+    }
     play_pickup_sound();
-    if (!state.satchel.includes(id)) state.satchel.push(id);
+    add_item_entry(id);
     render_satchel();
+    return true;
   }
 
   function add_days(n) {
@@ -292,7 +320,7 @@
   function show_hint() {
     if (state.over) { hint_el.textContent = ""; return; }
     if (state.pending_choice) hint_el.textContent = "Choose what to do.";
-    else if (state.node === "home") hint_el.textContent = "Click things in the room to take them. Click a blinking place on the map to leave.";
+    else if (state.node === "home") hint_el.textContent = "Click items in your cabin to grab them.";
     else hint_el.textContent = "Click a blinking place on the map to travel on. Each road takes 2 days.";
   }
 
@@ -313,7 +341,7 @@
 
     const ev = node.event;
     if (ev && ev.type === "hazard") {
-      if (state.satchel.includes(ev.avoid_with)) add_story(ev.pass, "good");
+      if (inventory.has(ev.avoid_with)) add_story(ev.pass, "good");
       else { add_story(ev.fail, "bad"); add_days(ev.delay); }
     }
     if (ev && ev.type === "find") {
@@ -324,7 +352,7 @@
       add_story(ev.prompt);
       state.pending_choice = true;
       ev.choices.forEach((c) => {
-        if (c.needs && !state.satchel.includes(c.needs)) return;
+        if (c.needs && !inventory.has(c.needs)) return;
         const b = document.createElement("button");
         b.type = "button";
         b.textContent = c.label;
@@ -333,7 +361,7 @@
           choices_el.innerHTML = "";
           state.pending_choice = false;
           add_story(c.result, c.days ? "bad" : "good");
-          if (c.needs) state.satchel = state.satchel.filter((i) => i !== c.needs);
+          if (c.needs) inventory.remove(c.needs);
           render_satchel();
           add_days(c.days);
           check_time();
@@ -385,10 +413,11 @@
   function restart() {
     state = new_state();
     end_el.hidden = true;
+    inventory.reset();
     set_story("Your cabin", [
-      "You wake to the cups rattling on the shelf. Then again. Then again, a little louder.",
-      "The whole valley left in the night. Something is walking out of the east, and the ground shakes with every step.",
-      "The road west ends at the sea, where a ship is bound for an island they call Paradise. Nobody knows how long the ship will wait.",
+      "You wake to the subtle rattle of your bed. Then again, and again, followed by a shake so violent it causes cracks in your cabin's ceiling.",
+      "Peering out the window, you see it. It's giant, towering above the clouds themselves. Alive? Maybe. It moves like a serpent. Seemingly followed by an army of creatures much smaller than it, but just as terrifying.",
+      "I need to leave immediately. I need to grab as much as I can carry and make west. To where? I am not sure yet. Distance between them and I is the only answer.",
     ]);
     choices_el.innerHTML = "";
     render_satchel();
@@ -439,14 +468,19 @@
     const obj = object_at(to_canvas(scene_canvas, e, SCENE_W, SCENE_H));
     if (!obj) return;
     if (obj.removable) {
-      state.removed.push(obj.id);
-      take_item(obj.item);
-      add_story(obj.text, "good");
-      hover_object = null;
+      // it only leaves the room if there's room to carry it
+      if (take_item(obj.item)) {
+        state.removed.push(obj.id);
+        hover_object = null;
+      }
     } else {
       const result = use_fixed_object(obj, state);
-      add_story(result.text, result.item ? "good" : "");
-      if (result.item) take_item(result.item);
+      add_story(result.text);
+      if (result.item && !take_item(result.item)) {
+        // no room: leave it where it was, to come back for
+        if (obj.id === "chest") state.chest_open = false;
+        if (obj.id === "bed") state.found_coins = false;
+      }
     }
   });
 
