@@ -492,7 +492,7 @@
     inventory.reset();
     set_map_open(false);
     set_story("Your cabin", [
-      "I wake to the subtle rattle of my bed. Then again, and again, followed by a shake so violent cracks appeared on my cabin ceiling.",
+      "I wake to the subtle rattle of the bed. Then again, and again, followed by a shake so violent cracks appeared on my cabin ceiling.",
       "Peering out the window, I see it. It's giant, towering above the clouds themselves. Alive? Maybe. It moves like a serpent. Seemingly followed by an army of creatures much smaller than it, but just as terrifying.",
       "I need to leave immediately. I need to grab as much as I can carry and make west. To where? I am not sure yet. Distance between them and I is the only answer.",
     ]);
