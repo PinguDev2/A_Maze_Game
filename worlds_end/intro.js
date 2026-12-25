@@ -209,6 +209,25 @@
   ];
   const MONSTER_X = 156;
 
+  const MIST_TOP = -70;      // the mist starts here (world pixels) and thickens towards the trees
+  const MIST_MAX = 0.82;
+  // 4x4 ordered dither patterns: level 0 = clear, 16 = solid paper
+  const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+  let mist_cache = null;
+  function mist_patterns(c) {
+    if (mist_cache) return mist_cache;
+    mist_cache = [];
+    for (let level = 0; level <= 16; level++) {
+      const tile = document.createElement("canvas");
+      tile.width = tile.height = 4;
+      const tg = tile.getContext("2d");
+      tg.fillStyle = PAPER;
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if (BAYER[y][x] < level) tg.fillRect(x, y, 1, 1);
+      mist_cache.push(c.createPattern(tile, "repeat"));
+    }
+    return mist_cache;
+  }
+
   function strand_x(s, wy, t) {
     return MONSTER_X + s.off + Math.sin(wy * s.f + s.ph + t * s.sp) * s.amp;
   }
@@ -219,8 +238,8 @@
       if (wy > HORIZON) break;
       const narrowing = 1 - Math.min(0.35, Math.max(0, -wy) / 1400);
       // below the clouds the body is lost in mist: only a faint shape shows
-      const in_mist = wy > -8;
-      const body = in_mist ? dither_pattern(c, 1, INK) : INK;
+      const in_mist = wy > -40;
+      const body = INK;
       STRANDS.forEach((s, i) => {
         const x = strand_x(s, wy, t);
         const w = s.w * narrowing;
@@ -231,6 +250,14 @@
           rect(c, i === 0 ? x - w + 1 : x + w - 3, y, 2, 1, PAPER);
         }
       });
+    }
+    // mist: a smooth ordered-dither fade that hides the lower body
+    for (let y = 0; y < H; y++) {
+      const wy = y - tilt;
+      if (wy < MIST_TOP) continue;
+      const k = Math.min(MIST_MAX, (wy - MIST_TOP) / (HORIZON - MIST_TOP));
+      const level = Math.round(k * 16);
+      if (level > 0) rect(c, 0, y, W, 1, mist_patterns(c)[level]);
     }
     // loose arms curling away from the body
     for (const a of ARMS) {
@@ -276,12 +303,12 @@
   const ceiling_puffs = (() => {
     const random = make_random(77);
     const list = [];
-    for (let row = 0; row < 5; row++) {
+    for (let row = 0; row < 2; row++) {
       for (let x = -24; x < W + 24; x += 14 + random() * 12) {
         const lowest = row === 0;
         list.push({
           x,
-          y: -226 - row * 20 + (random() - 0.5) * (lowest ? 26 : 12),
+          y: -250 - row * 18 + (random() - 0.5) * (lowest ? 22 : 10),
           w: 34 + random() * 28,
           h: lowest ? 12 + random() * 8 : 11 + random() * 6,
         });
@@ -291,9 +318,9 @@
   })();
 
   function cloud_ceiling(c, tilt) {
-    const base = -232 + tilt;            // bottom edge of the cloud ceiling on screen
+    const base = -250 + tilt;            // bottom edge of the cloud band on screen
     if (base + 30 < 0) return;
-    rect(c, 0, 0, W, Math.max(0, base - 40), PAPER);
+    rect(c, 0, 0, W, Math.max(0, base - 30), PAPER);
     // draw from the top row down so the lowest puffs sit in front
     for (let i = ceiling_puffs.length - 1; i >= 0; i--) {
       const p = ceiling_puffs[i];
@@ -303,22 +330,12 @@
 
   function draw_outside(tilt, t, now) {
     rect(o, 0, 0, W, H, PAPER);
-    // high thin cloud streaks
-    for (const [wy, x, w] of [[-160, 20, 90], [-150, 170, 70], [-190, 90, 60]]) {
-      const y = wy + tilt;
-      if (y > -10 && y < H + 10) { dither(o, x, y, w, 2, 1, INK); dither(o, x + 14, y + 3, w - 30, 1, 1, INK); }
-    }
     draw_monster(o, tilt, t);
-    // the cloud bank the body rises out of
-    for (const [x, wy, w, h] of [[-20, -18, 70, 9], [40, -10, 80, 11], [118, -22, 90, 12], [190, -12, 80, 10]]) {
-      cloud(o, x, wy + tilt, w, h);
-    }
-    // the thick cloud ceiling the body vanishes into (only seen when looking right up)
+    // the cloud band the body vanishes into (only seen when looking right up)
     cloud_ceiling(o, tilt);
     // haze over the far body, then the forest
     const horizon = HORIZON + tilt;
     if (horizon < H + 60) {
-      dither(o, 0, horizon - 26, W, 24, 1, PAPER);
       for (const p of pines) {
         if (p.layer === 0) pine(o, p.x, horizon + 2, p.h, dither_pattern(o, 3, INK));
       }
@@ -571,6 +588,9 @@
     shake = 4; eye_open = 1;
     crack_start = performance.now() / 1000;
     flakes_on = true;
+    play_sfx("tremor_rumble");
+    play_sfx("wood_crack");
+    play_sfx("debris_fall");
     await wait(2800);
     shake = 1; flakes_on = false;
     await say("HUH! What?!");
@@ -586,12 +606,14 @@
     for (const [zoom, words] of steps) {
       set_shot(window_shot(zoom));
       shake = 3;
+      play_sfx("footstep");
       await wait(600);
       shake = 0;
       await say(words);
     }
     // the curtains open in three pulls
-    for (const c of [0.3, 0.65, 1]) { curtain = c; await wait(420); }
+    for (const c of [0.3, 0.65, 1]) { curtain = c; play_sfx("curtain_swish"); await wait(420); }
+    start_sfx_loop("wind_loop");
     birds_start = performance.now() / 1000;
     await wait(3200);
 
@@ -601,15 +623,18 @@
       await wait(1300);
     }
     shake = 2;
+    play_sfx("giant_step");
     await wait(700);
     shake = 0;
     await wait(2200);
 
     // 5. Black. Three words.
     set_shot(null);
+    stop_sfx_loop("wind_loop");
     await wait(900);
     for (let i = 1; i <= TITLE_WORDS.length; i++) {
       title_words_shown = i;
+      play_sfx("title_hit");
       title_jolt_until = performance.now() / 1000 + 0.25;
       await wait(1100);
     }
@@ -624,7 +649,8 @@
     finished = true;
     skipped = true;
     if (cancel_wait) cancel_wait();
-    stop_typing_sound();
+    stop_sfx_loop("text");
+    stop_sfx_loop("wind_loop");
     overlay.classList.add("leaving");
     const id = run_id;
     setTimeout(() => {
@@ -641,7 +667,7 @@
     run_id++;
     if (cancel_wait) cancel_wait();
     cancel_wait = null;
-    stop_typing_sound();
+    stop_all_sfx();
     skipped = false;
     finished = false;
     shot = null;

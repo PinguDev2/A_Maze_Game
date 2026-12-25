@@ -5,3 +5,12 @@ cold_raindrops.mp3
   https://www.audiocoffee.net/
   Placeholder background music. Check the track's licence on its download page
   before any wider release, and credit the artist as they ask.
+
+textbox_open.mp3, text.mp3
+  Added by Ashley.
+
+tremor_rumble, wood_crack, debris_fall, footstep, curtain_swish, wind_loop,
+giant_step, title_hit, item_pickup, choice_click, travel_steps (.mp3)
+  Generated from scratch with code for World's End (no outside recordings).
+  Free to use, edit or replace. The script that made them is tools/gen_sfx.py
+  in the Documents copy of the game folder.

@@ -390,6 +390,8 @@ a:focus-visible, button:focus-visible {
 
 #intro_textbox[hidden] { display: none; }
 
+#intro_text { font-size: 0.8em; }   /* text 20% smaller, box stays the same size */
+
 #intro_textbox .next {
   position: absolute;
   right: 0.6em;

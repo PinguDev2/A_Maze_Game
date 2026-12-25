@@ -5,12 +5,32 @@ const SFX_DEFAULT_VOLUME = 0.5;
 const SFX_MUTE_KEY = "worlds_end_sfx_muted";
 const SFX_VOLUME_KEY = "worlds_end_sfx_volume";
 
-const sfx_sounds = {
-  textbox_open: new Audio("audio/textbox_open.mp3"),
-  text: new Audio("audio/text.mp3"),     // loops while text is being typed
+// Every sound effect, with its own loudness (0 to 1) so they sit well together.
+// To add one: drop an .mp3 into audio/ and add its name here.
+const SFX_LIST = {
+  textbox_open: 1,
+  text: 1,              // loops while text is being typed
+  tremor_rumble: 0.55,
+  wood_crack: 0.8,
+  debris_fall: 0.7,
+  footstep: 0.6,
+  curtain_swish: 0.8,
+  wind_loop: 0.45,      // loops outdoors
+  giant_step: 0.85,
+  title_hit: 0.75,
+  item_pickup: 0.6,
+  choice_click: 0.6,
+  travel_steps: 0.7,
 };
-sfx_sounds.text.loop = true;
-Object.values(sfx_sounds).forEach((a) => { a.preload = "auto"; });
+const SFX_LOOPS = ["text", "wind_loop"];
+
+const sfx_sounds = {};
+for (const name of Object.keys(SFX_LIST)) {
+  const a = new Audio(`audio/${name}.mp3`);
+  a.preload = "auto";
+  a.loop = SFX_LOOPS.includes(name);
+  sfx_sounds[name] = a;
+}
 
 let sfx_muted = false;
 let sfx_volume = SFX_DEFAULT_VOLUME;
@@ -22,7 +42,7 @@ try {
 } catch (e) { /* storage blocked */ }
 
 function apply_sfx_volume() {
-  Object.values(sfx_sounds).forEach((a) => { a.volume = sfx_volume; });
+  for (const [name, a] of Object.entries(sfx_sounds)) a.volume = sfx_volume * SFX_LIST[name];
 }
 
 // One-off sound, restarted from the beginning each time
@@ -33,18 +53,26 @@ function play_sfx(name) {
   a.play().catch(() => {});
 }
 
-// Typing sound: starts with the first letter and stops when the text is done
-let typing_sound_on = false;
-function start_typing_sound() {
-  typing_sound_on = true;
+// Looping sounds (typing, wind): keep track of which should be playing,
+// so turning SFX back on resumes them.
+const loops_on = new Set();
+function start_sfx_loop(name) {
+  loops_on.add(name);
   if (sfx_muted) return;
-  sfx_sounds.text.currentTime = 0;
-  sfx_sounds.text.play().catch(() => {});
+  const a = sfx_sounds[name];
+  a.currentTime = 0;
+  a.play().catch(() => {});
 }
-function stop_typing_sound() {
-  typing_sound_on = false;
-  sfx_sounds.text.pause();
+function stop_sfx_loop(name) {
+  loops_on.delete(name);
+  sfx_sounds[name].pause();
 }
+function stop_all_sfx() {
+  for (const name of [...loops_on]) stop_sfx_loop(name);
+  Object.values(sfx_sounds).forEach((a) => a.pause());
+}
+function start_typing_sound() { start_sfx_loop("text"); }
+function stop_typing_sound() { stop_sfx_loop("text"); }
 
 function update_sfx_button() {
   const button = document.getElementById("sfx");
@@ -56,8 +84,8 @@ function update_sfx_button() {
 function set_sfx_muted(muted) {
   sfx_muted = muted;
   try { localStorage.setItem(SFX_MUTE_KEY, muted ? "1" : "0"); } catch (e) { /* storage blocked */ }
-  if (muted) sfx_sounds.text.pause();
-  else if (typing_sound_on) sfx_sounds.text.play().catch(() => {});
+  if (muted) Object.values(sfx_sounds).forEach((a) => a.pause());
+  else loops_on.forEach((name) => sfx_sounds[name].play().catch(() => {}));
   update_sfx_button();
 }
 

@@ -231,6 +231,7 @@
     // tremors: the scene shakes and dust falls from the ceiling
     if (!state.over && node.kind !== "paradise" && t > next_tremor) {
       tremor_until = t + 0.7;
+      if (!window.intro_active) play_sfx("tremor_rumble");
       next_tremor = t + TREMOR_MIN_GAP + Math.random() * 6;
       for (let i = 0; i < 24; i++) dust.push({ x: Math.random() * SCENE_W, y: Math.random() * 8, v: 10 + Math.random() * 30 });
     }
@@ -279,6 +280,7 @@
   }
 
   function take_item(id) {
+    play_sfx("item_pickup");
     if (!state.satchel.includes(id)) state.satchel.push(id);
     render_satchel();
   }
@@ -327,6 +329,7 @@
         b.type = "button";
         b.textContent = c.label;
         b.addEventListener("click", () => {
+          play_sfx("choice_click");
           choices_el.innerHTML = "";
           state.pending_choice = false;
           add_story(c.result, c.days ? "bad" : "good");
@@ -351,6 +354,7 @@
   function travel_to(id) {
     if (!reachable().includes(id)) return;
     state.travel = { from: state.node, to: id, start: performance.now() };
+    play_sfx("travel_steps");
     add_days(ROAD_DAYS);
     choices_el.innerHTML = "";
     hint_el.textContent = "Travelling…";
