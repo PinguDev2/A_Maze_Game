@@ -3,7 +3,7 @@
 // These are front-facing silhouettes (facing the player), standing behind the
 // treeline and swaying gently, two to three times taller than the trees.
 // Each DESIGN draws one creature as a black shape in its own box (feet at the
-// bottom middle). Each DRAFT places a few of them. The intro shows one draft.
+// bottom middle). WINDOW_GIANTS places them.
 
 const FRONT_DESIGNS = {
   // broad, hunched brute with long hanging arms
@@ -114,110 +114,20 @@ function curve(g, pts) {
   g.stroke();
 }
 
-// Drafts: x = centre of the creature, feet = where its feet would be (hidden
-// behind the trees: the forest sits at about y 100-112 and is about 20 pixels
-// tall), scale = size, look = "ink" (near), "shade" (middle, grey) or
-// "far" (furthest, faint grey).
-// Near giants come out at about 3x the treeline, far ones at about 2x.
-const WINDOW_HORDE_DRAFTS = {
-  A: {
-    name: "Three giants, head-on",
-    giants: [
-      { d: "antlered", x: 44, feet: 103, scale: 0.4, look: "shade" },
-      { d: "hunched", x: 104, feet: 107, scale: 0.55, look: "ink" },
-      { d: "horned", x: 200, feet: 107, scale: 0.52, look: "ink" },
-    ],
-  },
-  B: {
-    name: "Stilt walkers looming",
-    giants: [
-      { d: "stilt", x: 52, feet: 103, scale: 0.36, look: "shade" },
-      { d: "stilt", x: 222, feet: 103, scale: 0.34, look: "shade" },
-      { d: "stilt", x: 112, feet: 108, scale: 0.46, look: "ink" },
-      { d: "stilt", x: 178, feet: 107, scale: 0.42, look: "ink" },
-    ],
-  },
-  C: {
-    name: "A wall of the horde",
-    giants: [
-      { d: "wraith", x: 20, feet: 103, scale: 0.36, look: "shade" },
-      { d: "antlered", x: 72, feet: 103, scale: 0.36, look: "shade" },
-      { d: "crab", x: 130, feet: 103, scale: 0.4, look: "shade" },
-      { d: "horned", x: 186, feet: 103, scale: 0.36, look: "shade" },
-      { d: "stilt", x: 240, feet: 103, scale: 0.32, look: "shade" },
-      { d: "hunched", x: 44, feet: 107, scale: 0.46, look: "ink" },
-      { d: "crab", x: 104, feet: 107, scale: 0.5, look: "ink" },
-      { d: "wraith", x: 162, feet: 107, scale: 0.46, look: "ink" },
-      { d: "horned", x: 220, feet: 107, scale: 0.46, look: "ink" },
-    ],
-  },
-  D: {
-    name: "Eyes in the mist",
-    eyes: true,
-    giants: [
-      { d: "wraith", x: 30, feet: 104, scale: 0.46, look: "shade" },
-      { d: "antlered", x: 84, feet: 104, scale: 0.46, look: "shade" },
-      { d: "hunched", x: 200, feet: 104, scale: 0.5, look: "shade" },
-      { d: "horned", x: 246, feet: 104, scale: 0.42, look: "shade" },
-      { d: "stilt", x: 140, feet: 108, scale: 0.5, look: "ink" },
-    ],
-  },
-  // E-H: Draft D with a few more giants, spread over three depths
-  E: {
-    name: "Eyes in the mist, three depths",
-    eyes: true,
-    giants: [
-      { d: "antlered", x: 112, feet: 101, scale: 0.34, look: "far" },
-      { d: "stilt", x: 232, feet: 101, scale: 0.3, look: "far" },
-      { d: "wraith", x: 26, feet: 104, scale: 0.46, look: "shade" },
-      { d: "antlered", x: 78, feet: 104, scale: 0.46, look: "shade" },
-      { d: "hunched", x: 196, feet: 104, scale: 0.5, look: "shade" },
-      { d: "horned", x: 248, feet: 105, scale: 0.42, look: "shade" },
-      { d: "stilt", x: 146, feet: 108, scale: 0.5, look: "ink" },
-    ],
-  },
-  F: {
-    name: "The crowd closing in",
-    eyes: true,
-    giants: [
-      { d: "stilt", x: 60, feet: 101, scale: 0.3, look: "far" },
-      { d: "crab", x: 128, feet: 101, scale: 0.34, look: "far" },
-      { d: "antlered", x: 204, feet: 101, scale: 0.32, look: "far" },
-      { d: "wraith", x: 96, feet: 104, scale: 0.44, look: "shade" },
-      { d: "horned", x: 160, feet: 104, scale: 0.42, look: "shade" },
-      { d: "antlered", x: 236, feet: 104, scale: 0.44, look: "shade" },
-      { d: "hunched", x: 26, feet: 109, scale: 0.54, look: "ink" },
-      { d: "stilt", x: 196, feet: 109, scale: 0.52, look: "ink" },
-    ],
-  },
-  G: {
-    name: "One close, many far",
-    eyes: true,
-    giants: [
-      { d: "wraith", x: 150, feet: 101, scale: 0.3, look: "far" },
-      { d: "antlered", x: 188, feet: 101, scale: 0.3, look: "far" },
-      { d: "stilt", x: 228, feet: 101, scale: 0.28, look: "far" },
-      { d: "horned", x: 30, feet: 101, scale: 0.3, look: "far" },
-      { d: "hunched", x: 214, feet: 104, scale: 0.44, look: "shade" },
-      { d: "wraith", x: 120, feet: 104, scale: 0.42, look: "shade" },
-      { d: "stilt", x: 70, feet: 110, scale: 0.62, look: "ink" },
-    ],
-  },
-  H: {
-    name: "Staggered ranks (with G's close stilt walker)",
-    eyes: "near",          // only the closest, solid giants have eyes
-    giants: [
-      { d: "horned", x: 40, feet: 101, scale: 0.32, look: "far" },
-      { d: "stilt", x: 138, feet: 101, scale: 0.3, look: "far" },
-      { d: "wraith", x: 236, feet: 101, scale: 0.32, look: "far" },
-      { d: "antlered", x: 88, feet: 104, scale: 0.42, look: "shade" },
-      { d: "crab", x: 186, feet: 104, scale: 0.44, look: "shade" },
-      { d: "wraith", x: 14, feet: 108, scale: 0.5, look: "ink" },
-      { d: "stilt", x: 70, feet: 110, scale: 0.62, look: "ink" },   // the close one from Draft G
-      { d: "hunched", x: 234, feet: 108, scale: 0.5, look: "ink" },
-    ],
-  },
-};
+// The giants behind the trees. x = centre of the creature, feet = where its
+// feet would be (hidden behind the trees: the forest sits at about y 100-112
+// and is about 20 pixels tall), scale = size, look = "ink" (near, solid),
+// "shade" (middle, grey) or "far" (furthest, faint). Only near ones have eyes.
+const WINDOW_GIANTS = [
+  { d: "horned", x: 40, feet: 101, scale: 0.32, look: "far" },
+  { d: "stilt", x: 138, feet: 101, scale: 0.3, look: "far" },
+  { d: "wraith", x: 236, feet: 101, scale: 0.32, look: "far" },
+  { d: "antlered", x: 88, feet: 104, scale: 0.42, look: "shade" },
+  { d: "crab", x: 186, feet: 104, scale: 0.44, look: "shade" },
+  { d: "wraith", x: 14, feet: 108, scale: 0.5, look: "ink" },
+  { d: "stilt", x: 70, feet: 110, scale: 0.62, look: "ink" },
+  { d: "hunched", x: 234, feet: 108, scale: 0.5, look: "ink" },
+];
 
 const front_cache = new Map();
 
@@ -276,14 +186,9 @@ function draw_front_giant(c, giant, now, index, eyes) {
   }
 }
 
-// Draws a whole draft (far grey ones first, then the near solid ones)
-function draw_window_giants(c, draft_key, tilt, now) {
-  const draft = WINDOW_HORDE_DRAFTS[draft_key];
-  if (!draft) return;
-  const depth = { far: 0, shade: 1, ink: 2 };   // furthest drawn first
-  const order = draft.giants.map((g, i) => [g, i]).sort((a, b) => depth[a[0].look] - depth[b[0].look]);
-  for (const [g, i] of order) {
-    const eyes = draft.eyes === "near" ? g.look === "ink" : !!draft.eyes;
-    draw_front_giant(c, { ...g, feet: g.feet + tilt }, now, i, eyes);
-  }
+// Draws all the giants, furthest first
+function draw_window_giants(c, tilt, now) {
+  const depth = { far: 0, shade: 1, ink: 2 };
+  const order = WINDOW_GIANTS.map((g, i) => [g, i]).sort((a, b) => depth[a[0].look] - depth[b[0].look]);
+  for (const [g, i] of order) draw_front_giant(c, { ...g, feet: g.feet + tilt }, now, i, g.look === "ink");
 }

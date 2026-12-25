@@ -278,63 +278,89 @@
     }
   }
 
-  // a cumulus cloud: round lobes with an ink outline and shading underneath,
-  // so it reads as a solid shape on the white sky and hides whatever is behind it
-  function cloud(c, x, y, w, h) {
-    const lobes = [];
-    for (let i = 0; i < 5; i++) {
-      lobes.push([x + (i / 4) * w, h * (0.55 + 0.45 * Math.abs(Math.sin(i * 2.1 + x)))]);
-    }
-    const ellipse = (cx, r, grow, color) => {
-      const rr = r + grow;
-      for (let yy = -rr; yy <= rr; yy++) {
-        const half = Math.sqrt(Math.max(0, rr * rr - yy * yy)) * 1.6;
-        rect(c, cx - half, y + yy, half * 2, 1, color);
-      }
-    };
-    lobes.forEach(([cx, r]) => ellipse(cx, r, 1, INK));
-    lobes.forEach(([cx, r]) => ellipse(cx, r, 0, PAPER));
-    lobes.forEach(([cx, r]) => {
-      const half = r * 1.6;
-      dither(c, cx - half * 0.8, y + r * 0.35, half * 1.6, r * 0.55, 1, INK);
-    });
-  }
 
 
-  const ceiling_puffs = (() => {
-    const random = make_random(77);
-    const list = [];
-    for (let row = 0; row < 2; row++) {
-      for (let x = -24; x < W + 24; x += 14 + random() * 12) {
-        const lowest = row === 0;
-        list.push({
-          x,
-          y: -262 - row * 18 + (random() - 0.5) * (lowest ? 12 : 10),
-          w: 34 + random() * 28,
-          h: lowest ? 10 + random() * 5 : 11 + random() * 6,
+
+  // ---------- The cloud ceiling in the final frame (drafts to choose from) ----------
+  //
+  // Rows of big overlapping puffs, stacked from the bottom edge right up past the
+  // top of the frame, so the whole top is cloud with no sky gaps. Rows are drawn
+  // top first, so each lower row's rounded edge sits in front of the one above.
+  // bottom = the lowest row's height in world pixels (at the final tilt of 285
+  // it sits about 40 pixels down the frame).
+
+  const CLOUD_DRAFTS = {
+    A: { name: "Big billows", bottom: -246, rows: 4, gap: 26, n: 4, rx: [40, 50], ry: [16, 20], shade: 1, seed: 3 },
+    B: { name: "Storm ceiling", bottom: -244, rows: 4, gap: 26, n: 4, rx: [40, 50], ry: [16, 20], shade: 2, seed: 9, storm: true },
+    C: { name: "Few giant banks", bottom: -246, rows: 3, gap: 36, n: 3, rx: [56, 66], ry: [21, 25], shade: 1, seed: 21 },
+    D: { name: "Pierced by the body", bottom: -248, rows: 4, gap: 26, n: 4, rx: [40, 50], ry: [16, 20], shade: 1, seed: 14, pierce: true },
+  };
+  const CLOUD_KEY = "worlds_end_intro_cloud_draft";
+  let cloud_draft = "A";
+  try { cloud_draft = localStorage.getItem(CLOUD_KEY) || "A"; } catch (e) { /* storage blocked */ }
+  if (!CLOUD_DRAFTS[cloud_draft]) cloud_draft = "A";
+
+  const cloud_cache = {};
+  function cloud_puffs(key) {
+    if (cloud_cache[key]) return cloud_cache[key];
+    const d = CLOUD_DRAFTS[key];
+    const random = make_random(d.seed);
+    const rows = [];
+    for (let r = d.rows - 1; r >= 0; r--) {          // top row first
+      const step = (W + 60) / d.n;
+      const row = [];
+      for (let i = 0; i <= d.n; i++) {
+        row.push({
+          x: -30 + (i + (r % 2 ? 0.5 : 0)) * step + (random() - 0.5) * 12,
+          y: d.bottom - r * d.gap + (random() - 0.5) * 6,
+          rx: d.rx[0] + random() * (d.rx[1] - d.rx[0]),
+          ry: d.ry[0] + random() * (d.ry[1] - d.ry[0]),
+          row: r,
         });
       }
+      if (d.pierce && r === 0) {
+        // the puffs either side of the body sag down, as if it has torn through
+        row.forEach((p) => { if (Math.abs(p.x - MONSTER_X) < 70) { p.y += 9; p.ry += 3; } });
+      }
+      rows.push(row);
     }
-    return list;
-  })();
+    cloud_cache[key] = rows;
+    return rows;
+  }
 
-  function cloud_ceiling(c, tilt) {
-    const base = -262 + tilt;            // bottom edge of the cloud band on screen
-    if (base + 30 < 0) return;
-    rect(c, 0, 0, W, Math.max(0, base - 30), PAPER);
-    // draw from the top row down so the lowest puffs sit in front
-    for (let i = ceiling_puffs.length - 1; i >= 0; i--) {
-      const p = ceiling_puffs[i];
-      cloud(c, p.x, p.y + tilt, p.w, p.h);
+  // fills part of an ellipse: from row `from` (0 = top, 1 = bottom) down
+  function fill_ellipse(c, cx, cy, rx, ry, color, from = 0) {
+    for (let yy = Math.round(-ry + from * 2 * ry); yy <= ry; yy++) {
+      const half = rx * Math.sqrt(Math.max(0, 1 - (yy * yy) / (ry * ry)));
+      rect(c, cx - half, cy + yy, half * 2, 1, color);
     }
   }
 
-  // ---------- The giants behind the trees (drafts live in intro_horde.js) ----------
-
-  const DRAFT_KEY = "worlds_end_intro_giants_draft";
-  let horde_draft = "H";     // the chosen look; the debug menu can preview the others
-  try { horde_draft = localStorage.getItem(DRAFT_KEY) || "H"; } catch (e) { /* storage blocked */ }
-  if (!WINDOW_HORDE_DRAFTS[horde_draft]) horde_draft = "H";
+  function cloud_ceiling(c, tilt) {
+    const d = CLOUD_DRAFTS[cloud_draft];
+    if (d.bottom + 12 + tilt + 30 < 0) return;   // only the final frame looks high enough to see them
+    const rows = cloud_puffs(cloud_draft);
+    const top_y = d.bottom - (d.rows - 1) * d.gap + tilt;
+    rect(c, 0, 0, W, Math.max(0, top_y), PAPER);
+    for (const row of rows) {
+      row.forEach((p) => fill_ellipse(c, p.x, p.y + tilt, p.rx + 1.6, p.ry + 1, INK));     // outline
+      row.forEach((p) => fill_ellipse(c, p.x, p.y + tilt, p.rx, p.ry, PAPER));           // body
+      // shading inside the underside of each puff (darker, the higher the row in a storm)
+      const level = d.storm ? Math.min(3, d.shade + (p_row(row) > 1 ? 1 : 0)) : d.shade;
+      row.forEach((p) => fill_ellipse(c, p.x, p.y + tilt + 1, p.rx - 2, p.ry - 2, dither_pattern(c, level, INK), 0.62));
+      if (d.storm && p_row(row) > 0) {
+        row.forEach((p) => fill_ellipse(c, p.x, p.y + tilt, p.rx - 1, p.ry - 1, dither_pattern(c, 1, INK)));
+      }
+    }
+    if (d.pierce) {
+      // a few torn wisps trailing down beside the body
+      const low = d.bottom + tilt;
+      for (const [dx, dy, w] of [[-34, 22, 22], [26, 26, 26], [-48, 32, 14], [40, 35, 12]]) {
+        dither(c, MONSTER_X + dx - w / 2, low + dy, w, 2, 1, INK);
+      }
+    }
+  }
+  function p_row(row) { return row[0].row; }
 
   function draw_outside(tilt, t, now) {
     rect(o, 0, 0, W, H, PAPER);
@@ -344,7 +370,7 @@
     // haze over the far body, then the forest
     const horizon = HORIZON + tilt;
     if (horizon < H + 60) {
-      draw_window_giants(o, horde_draft, tilt, now);   // behind every tree
+      draw_window_giants(o, tilt, now);   // behind every tree (layout in intro_horde.js)
       for (const p of pines) {
         if (p.layer === 0) pine(o, p.x, horizon + 2, p.h, dither_pattern(o, 3, INK));
       }
@@ -735,13 +761,19 @@
   };
   // Shows the open-window frame with one horde draft, and remembers the choice
   // for the full cutscene. Skip leaves the preview.
-  window.preview_window_horde = (key) => {
-    horde_draft = key;
-    try { localStorage.setItem(DRAFT_KEY, key); } catch (e) { /* storage blocked */ }
+  // Shows the final frame of the intro with one cloud draft, and remembers the
+  // choice for the full cutscene. Skip leaves the preview.
+  window.preview_clouds = (key) => {
+    cloud_draft = key;
+    try { localStorage.setItem(CLOUD_KEY, key); } catch (e) { /* storage blocked */ }
     reset_intro();
-    draft_label.textContent = `Draft ${key}: ${WINDOW_HORDE_DRAFTS[key].name}`;
+    start_screen.hidden = true;
+    skip_button.hidden = false;
+    birds_start = performance.now() / 1000 - 9;
+    set_shot(look_up_shot(285));
+    draft_label.textContent = `Clouds ${key}: ${CLOUD_DRAFTS[key].name}`;
     draft_label.hidden = false;
-    play_intro(run_window_onwards);
+    if (!running) { running = true; requestAnimationFrame(render); }
   };
 
 
