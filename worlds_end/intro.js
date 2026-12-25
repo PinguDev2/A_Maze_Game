@@ -281,19 +281,25 @@
 
 
 
-  // ---------- The cloud ceiling in the final frame (drafts to choose from) ----------
+  // ---------- The storm ceiling in the final frame (drafts to choose from) ----------
   //
-  // Rows of big overlapping puffs, stacked from the bottom edge right up past the
-  // top of the frame, so the whole top is cloud with no sky gaps. Rows are drawn
-  // top first, so each lower row's rounded edge sits in front of the one above.
-  // bottom = the lowest row's height in world pixels (at the final tilt of 285
-  // it sits about 40 pixels down the frame).
+  // Rows of overlapping puffs of mixed sizes, drifting slowly left to right and
+  // wrapping round. Rows are drawn top first, so each lower row's rounded edge
+  // sits in front of the one above, and higher rows are greyer, so the body
+  // disappears into a dark, heavy sky. Everything above the top row is cloud,
+  // so there are no sky gaps.
+  //   cover  = how much of the final frame the clouds fill (0.1 = 10%)
+  //   speeds = pixels per second for each row, bottom row first
+  //   bob    = how far the puffs gently rise and fall (pixels)
+  //   stragglers = small loose puffs drifting below the main edge
 
+  const FINAL_TILT = 285;
+  const CLOUD_SPAN = W + 240;      // the strip of cloud that wraps round as it drifts
   const CLOUD_DRAFTS = {
-    A: { name: "Big billows", bottom: -246, rows: 4, gap: 26, n: 4, rx: [40, 50], ry: [16, 20], shade: 1, seed: 3 },
-    B: { name: "Storm ceiling", bottom: -244, rows: 4, gap: 26, n: 4, rx: [40, 50], ry: [16, 20], shade: 2, seed: 9, storm: true },
-    C: { name: "Few giant banks", bottom: -246, rows: 3, gap: 36, n: 3, rx: [56, 66], ry: [21, 25], shade: 1, seed: 21 },
-    D: { name: "Pierced by the body", bottom: -248, rows: 4, gap: 26, n: 4, rx: [40, 50], ry: [16, 20], shade: 1, seed: 14, pierce: true },
+    A: { name: "Drifting storm", cover: 0.25, rows: 3, gap: 17, count: 7, rx: [24, 58], ry: [9, 20], jitter: 8, speeds: [3, 3, 3], seed: 9 },
+    B: { name: "Layered drift", cover: 0.3, rows: 4, gap: 13, count: 6, rx: [30, 62], ry: [10, 21], jitter: 6, speeds: [4.5, 3.2, 2.2, 1.4], seed: 12 },
+    C: { name: "Ragged storm", cover: 0.2, rows: 3, gap: 13, count: 8, rx: [16, 52], ry: [7, 18], jitter: 10, speeds: [2.5, 2.5, 2.5], seed: 31, stragglers: 6 },
+    D: { name: "Thin dark band", cover: 0.13, rows: 2, gap: 9, count: 7, rx: [28, 54], ry: [6, 11], jitter: 4, speeds: [5, 4], seed: 44, bob: 1.5, dark: true },
   };
   const CLOUD_KEY = "worlds_end_intro_cloud_draft";
   let cloud_draft = "A";
@@ -301,34 +307,44 @@
   if (!CLOUD_DRAFTS[cloud_draft]) cloud_draft = "A";
 
   const cloud_cache = {};
-  function cloud_puffs(key) {
+  function cloud_layout(key) {
     if (cloud_cache[key]) return cloud_cache[key];
     const d = CLOUD_DRAFTS[key];
     const random = make_random(d.seed);
+    const avg_ry = (d.ry[0] + d.ry[1]) / 2;
+    // the bottom row sits so its lower edge lands at `cover` of the frame
+    const bottom = d.cover * H - avg_ry - FINAL_TILT;
     const rows = [];
-    for (let r = d.rows - 1; r >= 0; r--) {          // top row first
-      const step = (W + 60) / d.n;
-      const row = [];
-      for (let i = 0; i <= d.n; i++) {
-        row.push({
-          x: -30 + (i + (r % 2 ? 0.5 : 0)) * step + (random() - 0.5) * 12,
-          y: d.bottom - r * d.gap + (random() - 0.5) * 6,
-          rx: d.rx[0] + random() * (d.rx[1] - d.rx[0]),
+    for (let r = d.rows - 1; r >= 0; r--) {             // top row first
+      // mixed sizes, packed so each puff overlaps the next (and the last overlaps
+      // the first, so there's no gap where the strip wraps round)
+      const puffs = [];
+      let x = 0;
+      while (true) {
+        const rx = d.rx[0] + random() * (d.rx[1] - d.rx[0]);
+        const prev = puffs[puffs.length - 1];
+        if (prev) x += (prev.rx + rx) * (0.78 + random() * 0.1);
+        if (x > CLOUD_SPAN - rx * 0.6) break;
+        puffs.push({
+          x, rx,
+          y: bottom - r * d.gap + (random() - 0.5) * d.jitter,
           ry: d.ry[0] + random() * (d.ry[1] - d.ry[0]),
-          row: r,
+          phase: random() * 6.3,
         });
       }
-      if (d.pierce && r === 0) {
-        // the puffs either side of the body sag down, as if it has torn through
-        row.forEach((p) => { if (Math.abs(p.x - MONSTER_X) < 70) { p.y += 9; p.ry += 3; } });
-      }
-      rows.push(row);
+      const shift = random() * CLOUD_SPAN;
+      puffs.forEach((p) => { p.x = (p.x + shift) % CLOUD_SPAN; });
+      rows.push({ r, speed: d.speeds[r], puffs });
     }
-    cloud_cache[key] = rows;
-    return rows;
+    const stragglers = [];
+    for (let i = 0; i < (d.stragglers || 0); i++) {
+      stragglers.push({ x: random() * CLOUD_SPAN, y: bottom + 10 + random() * 8, rx: 9 + random() * 9, ry: 4 + random() * 3, phase: random() * 6.3 });
+    }
+    cloud_cache[key] = { bottom, rows, stragglers, top: bottom - (d.rows - 1) * d.gap };
+    return cloud_cache[key];
   }
 
-  // fills part of an ellipse: from row `from` (0 = top, 1 = bottom) down
+  // fills part of an ellipse: from `from` (0 = its top, 1 = its bottom) down
   function fill_ellipse(c, cx, cy, rx, ry, color, from = 0) {
     for (let yy = Math.round(-ry + from * 2 * ry); yy <= ry; yy++) {
       const half = rx * Math.sqrt(Math.max(0, 1 - (yy * yy) / (ry * ry)));
@@ -336,37 +352,42 @@
     }
   }
 
-  function cloud_ceiling(c, tilt) {
-    const d = CLOUD_DRAFTS[cloud_draft];
-    if (d.bottom + 12 + tilt + 30 < 0) return;   // only the final frame looks high enough to see them
-    const rows = cloud_puffs(cloud_draft);
-    const top_y = d.bottom - (d.rows - 1) * d.gap + tilt;
-    rect(c, 0, 0, W, Math.max(0, top_y), PAPER);
-    for (const row of rows) {
-      row.forEach((p) => fill_ellipse(c, p.x, p.y + tilt, p.rx + 1.6, p.ry + 1, INK));     // outline
-      row.forEach((p) => fill_ellipse(c, p.x, p.y + tilt, p.rx, p.ry, PAPER));           // body
-      // shading inside the underside of each puff (darker, the higher the row in a storm)
-      const level = d.storm ? Math.min(3, d.shade + (p_row(row) > 1 ? 1 : 0)) : d.shade;
-      row.forEach((p) => fill_ellipse(c, p.x, p.y + tilt + 1, p.rx - 2, p.ry - 2, dither_pattern(c, level, INK), 0.62));
-      if (d.storm && p_row(row) > 0) {
-        row.forEach((p) => fill_ellipse(c, p.x, p.y + tilt, p.rx - 1, p.ry - 1, dither_pattern(c, 1, INK)));
-      }
-    }
-    if (d.pierce) {
-      // a few torn wisps trailing down beside the body
-      const low = d.bottom + tilt;
-      for (const [dx, dy, w] of [[-34, 22, 22], [26, 26, 26], [-48, 32, 14], [40, 35, 12]]) {
-        dither(c, MONSTER_X + dx - w / 2, low + dy, w, 2, 1, INK);
-      }
+  // where a puff is on screen right now: drifting right and wrapping round
+  function puff_at(p, speed, tilt, now, bob) {
+    const x = ((p.x + speed * now) % CLOUD_SPAN) - 120;
+    const y = p.y + tilt + (bob ? Math.sin(now * 0.7 + p.phase) * bob : 0);
+    return [x, y];
+  }
+
+  function draw_puffs(c, puffs, speed, tilt, now, bob, level, grey) {
+    // each puff is drawn whole (outline, body, shading) so every billow keeps its own edge
+    const spots = puffs.map((p) => [p, ...puff_at(p, speed, tilt, now, bob)]).sort((a, b) => a[1] - b[1]);
+    for (const [p, x, y] of spots) {
+      fill_ellipse(c, x, y, p.rx + 1.6, p.ry + 1, INK);                                        // outline
+      fill_ellipse(c, x, y, p.rx, p.ry, PAPER);                                              // body
+      if (grey) fill_ellipse(c, x, y, p.rx - 1, p.ry - 1, dither_pattern(c, 1, INK));
+      fill_ellipse(c, x, y + 1, p.rx - 2, p.ry - 2, dither_pattern(c, level, INK), 0.62);     // underside
     }
   }
-  function p_row(row) { return row[0].row; }
+
+  function cloud_ceiling(c, tilt, now) {
+    const d = CLOUD_DRAFTS[cloud_draft];
+    const L = cloud_layout(cloud_draft);
+    if (L.bottom + d.ry[1] + 20 + tilt < 0) return;   // only the final frame looks high enough to see them
+    // grey cloud behind everything, down to just above the bottom row: no sky gaps
+    const back = Math.max(0, L.bottom + tilt - d.ry[0] * 0.5);
+    rect(c, 0, 0, W, back, PAPER);
+    dither(c, 0, 0, W, back, 1, INK);
+    for (const { r, speed, puffs } of L.rows) {
+      const level = Math.min(3, 2 + (r > 1 || (d.dark && r > 0) ? 1 : 0));
+      draw_puffs(c, puffs, speed, tilt, now, d.bob, level, r > 0 || d.dark);
+    }
+    if (L.stragglers.length) draw_puffs(c, L.stragglers, 5, tilt, now, 1, 2, false);
+  }
 
   function draw_outside(tilt, t, now) {
     rect(o, 0, 0, W, H, PAPER);
     draw_tentacle_monster(o, tilt, t);
-    // the cloud band the body vanishes into (only seen when looking right up)
-    cloud_ceiling(o, tilt);
     // haze over the far body, then the forest
     const horizon = HORIZON + tilt;
     if (horizon < H + 60) {
@@ -399,6 +420,8 @@
         rect(o, x + 2 * s, y + (up ? 0 : s), s, s, color);
       }
     }
+    // the storm ceiling the body vanishes into (only seen when looking right up)
+    cloud_ceiling(o, tilt, now);
   }
 
   // ---------- The window, seen from across the room ----------
@@ -759,8 +782,6 @@
     reset_intro();
     play_intro();
   };
-  // Shows the open-window frame with one horde draft, and remembers the choice
-  // for the full cutscene. Skip leaves the preview.
   // Shows the final frame of the intro with one cloud draft, and remembers the
   // choice for the full cutscene. Skip leaves the preview.
   window.preview_clouds = (key) => {
@@ -770,12 +791,11 @@
     start_screen.hidden = true;
     skip_button.hidden = false;
     birds_start = performance.now() / 1000 - 9;
-    set_shot(look_up_shot(285));
+    set_shot(look_up_shot(FINAL_TILT));
     draft_label.textContent = `Clouds ${key}: ${CLOUD_DRAFTS[key].name}`;
     draft_label.hidden = false;
     if (!running) { running = true; requestAnimationFrame(render); }
   };
-
 
   // ---------- Layout and input ----------
 
