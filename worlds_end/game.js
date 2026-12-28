@@ -254,9 +254,7 @@
       if (visited) sprite(map, DOT_7, n.x - 3, n.y - 3, INK);
       else if (passed) sprite(map, RING_7, n.x - 3, n.y - 3, dither_pattern(map, 2, INK));
       else sprite(map, RING_7, n.x - 3, n.y - 3, INK);
-      if (ahead && hover_node === n.id) {
-        outline(map, n.x - 5, n.y - 5, 11, 11, INK);
-      }
+      if (ahead && hover_node === n.id) sprite(map, DOT_7, n.x - 3, n.y - 3, INK);   // hovered: filled in
       if (n.id === "paradise") outline(map, n.x - 6, n.y - 6, 13, 13, INK);
     }
 

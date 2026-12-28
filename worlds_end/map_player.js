@@ -61,11 +61,13 @@ const PLAYER_ICON_DRAFTS = {
           }
         }
       }
-      const bob = Math.round(Math.sin(t * 4) * 1.5);
-      const top = cy - 14 + bob;
-      rect(g, cx - 3, top - 1, 7, 7, PAPER);
-      for (let r = 0; r < 4; r++) rect(g, cx - 3 + r, top + r, 7 - r * 2, 1, INK);   // downward arrow
-      rect(g, cx - 1, top - 1, 3, 1, INK);
+      // an arrow with a long, round-topped body, pointing down at the place
+      const bob = Math.round(Math.sin(t * 4) + 1);        // 0-2 pixels, bobbing down towards the place
+      const head = cy - 9 + bob;                          // top row of the arrowhead
+      rect(g, cx - 4, head - 6, 9, 11, PAPER);            // clear space behind it
+      rect(g, cx, head - 5, 1, 1, INK);                   // rounded top of the body
+      rect(g, cx - 1, head - 4, 3, 4, INK);               // the body
+      for (let r = 0; r < 4; r++) rect(g, cx - 3 + r, head + r, 7 - r * 2, 1, INK);   // the arrowhead
     },
     wants_from: true,
   },
@@ -91,9 +93,9 @@ const PLAYER_ICON_DRAFTS = {
 };
 
 const PLAYER_ICON_KEY = "worlds_end_player_icon";
-let player_icon = "B";
-try { player_icon = localStorage.getItem(PLAYER_ICON_KEY) || "B"; } catch (e) { /* storage blocked */ }
-if (!PLAYER_ICON_DRAFTS[player_icon]) player_icon = "B";
+let player_icon = "C";
+try { player_icon = localStorage.getItem(PLAYER_ICON_KEY) || "C"; } catch (e) { /* storage blocked */ }
+if (!PLAYER_ICON_DRAFTS[player_icon]) player_icon = "C";
 
 function set_player_icon(key) {
   if (!PLAYER_ICON_DRAFTS[key]) return;
