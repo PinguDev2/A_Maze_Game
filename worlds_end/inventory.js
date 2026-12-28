@@ -1,34 +1,49 @@
-// World's End - what the player carries, and the backpack screen.
+// World's End - what the player carries, and the inventory screen (B).
 //
 //  - Carrying: one weapon or tool in hand (the axe, the knife).
-//  - Pockets: before you have a backpack you can only hold POCKET_SLOTS items.
-//  - Backpack: a 6 x 6 grid, like Resident Evil. Every item takes its own
-//    number of squares and can be turned left or right to make it fit.
-//    Press B (or the Backpack button) to open it.
-//  - Map: kept in its own slot beside the backpack. Clicking it (or M) shows the map.
+//  - Map: kept in its own slot. Clicking it (or M) shows the map.
+//  - Pockets: a small grid. 2 x 2 before you have a backpack.
+//  - Backpack: a 5 x 5 grid. Once you have it, your pockets become a
+//    4 x 1 strip beside it, and items can be moved between the two.
+// Every item takes its own number of squares (see items.js) and can be turned
+// left or right to make it fit, like Resident Evil.
 
-const GRID_W = 6;
-const GRID_H = 6;
-const POCKET_SLOTS = 2;
+const PACK_SIZE = [5, 5];
+const POCKETS_SIZE = [2, 2];            // before the backpack
+const POCKETS_WITH_PACK = [4, 1];       // after the backpack
 
 const inventory = (() => {
+  // a container is a grid of squares holding { id, x, y, rot } entries
+  function container(name, [w, h]) { return { name, w, h, items: [] }; }
+
   let has_backpack = false;
   let has_map = false;
-  let pockets = [];          // item ids, before the backpack
-  let carrying = null;       // item id in hand
-  let grid = [];             // { id, x, y, rot }  rot 0-3, quarter turns to the right
-  let held = null;           // item lifted out while rearranging: { id, rot, from }
+  let carrying = null;
+  let pockets = container("pockets", POCKETS_SIZE);
+  let pack = null;
+  let held = null;           // lifted item: { id, rot, from: { c, x, y, rot } | "carry" }
   let on_change = () => {};
   let on_map_click = () => {};
-  const map_el = document.getElementById("inv_map");
 
   const screen = document.getElementById("inventory");
-  const grid_el = document.getElementById("inv_grid");
+  const main_grid_el = document.getElementById("inv_grid");
+  const pockets_grid_el = document.getElementById("inv_pockets");
+  const pockets_card = document.getElementById("inv_pockets_card");
+  const main_title = document.getElementById("inv_main_title");
   const carry_el = document.getElementById("inv_carry");
+  const map_el = document.getElementById("inv_map");
   const info_el = document.getElementById("inv_info");
-  let hover_cell = null;
+  const DEFAULT_INFO = "Click an item in your inventory to move or rotate it left or right.";
+
+  let hover = null;          // { c, x, y } square under the mouse
   let hover_item = null;     // item under the mouse, for the grey description
-  const DEFAULT_INFO = "Click an item to pick it up and move it.";
+
+  // which container each grid on screen shows: the big one is the backpack once
+  // you have it (pockets before that); the small strip is the pockets
+  function container_for(el) {
+    if (el === main_grid_el) return has_backpack ? pack : pockets;
+    return has_backpack ? pockets : null;
+  }
 
   // ---------- Shape helpers ----------
 
@@ -37,31 +52,37 @@ const inventory = (() => {
     return rot % 2 ? [h, w] : [w, h];
   }
 
-  // can `id` turned `rot` sit with its top-left at (x, y)? `ignore` is an entry to skip
-  function fits(id, rot, x, y, ignore) {
+  function fits(c, id, rot, x, y) {
     const [w, h] = dims(id, rot);
-    if (x < 0 || y < 0 || x + w > GRID_W || y + h > GRID_H) return false;
-    return grid.every((e) => {
-      if (e === ignore) return true;
+    if (x < 0 || y < 0 || x + w > c.w || y + h > c.h) return false;
+    return c.items.every((e) => {
       const [ew, eh] = dims(e.id, e.rot);
       return x + w <= e.x || e.x + ew <= x || y + h <= e.y || e.y + eh <= y;
     });
   }
 
   // first free spot, trying it upright then turned
-  function find_spot(id) {
+  function find_spot(c, id) {
     for (const rot of [0, 1]) {
-      for (let y = 0; y < GRID_H; y++) for (let x = 0; x < GRID_W; x++) {
-        if (fits(id, rot, x, y)) return { x, y, rot };
+      for (let y = 0; y < c.h; y++) for (let x = 0; x < c.w; x++) {
+        if (fits(c, id, rot, x, y)) return { x, y, rot };
       }
     }
     return null;
   }
 
+  function place_anywhere(id, list) {
+    for (const c of list) {
+      const s = c && find_spot(c, id);
+      if (s) { c.items.push({ id, ...s }); return true; }
+    }
+    return false;
+  }
+
   // ---------- What the game uses ----------
 
   function all_ids() {
-    const ids = [...pockets, ...grid.map((e) => e.id)];
+    const ids = [...pockets.items.map((e) => e.id), ...(pack ? pack.items.map((e) => e.id) : [])];
     if (carrying) ids.push(carrying);
     if (held) ids.push(held.id);
     return ids;
@@ -78,78 +99,72 @@ const inventory = (() => {
     const def = ITEM_DEFS[id];
     if (id === "backpack") {
       has_backpack = true;
-      // whatever was in your pockets goes into the backpack
-      const moving = pockets;
-      pockets = [];
-      moving.forEach((p) => { const s = find_spot(p); if (s) grid.push({ id: p, ...s }); else pockets.push(p); });
+      pack = container("pack", PACK_SIZE);
+      // the pockets become a strip beside the backpack; what was in them is re-packed
+      const moving = pockets.items.map((e) => e.id);
+      pockets = container("pockets", POCKETS_WITH_PACK);
+      moving.forEach((m) => place_anywhere(m, [pockets, pack]));
       changed();
       return { ok: true };
     }
     if (def.slot === "map") { has_map = true; changed(); return { ok: true }; }
     if (def.weapon && !carrying) { carrying = id; changed(); return { ok: true }; }
+    if (place_anywhere(id, [pack, pockets])) { changed(); return { ok: true }; }
     if (!has_backpack) {
-      if (pockets.length >= POCKET_SLOTS) {
-        return { ok: false, message: "My hands are full. I need something to carry more in." };
-      }
-      pockets.push(id);
-      changed();
-      return { ok: true };
+      const [w, h] = def.size;
+      const too_big = Math.max(w, h) > Math.max(...POCKETS_SIZE) || Math.min(w, h) > Math.min(...POCKETS_SIZE);
+      return { ok: false, message: too_big
+        ? `${def.name.charAt(0).toUpperCase() + def.name.slice(1)} won't fit in my pockets. I need something to carry it in.`
+        : "My pockets are full. I need something to carry more in." };
     }
-    const spot = find_spot(id);
-    if (!spot) return { ok: false, message: "There's no room left in my backpack. Maybe if I rearrange it (B)..." };
-    grid.push({ id, ...spot });
-    changed();
-    return { ok: true };
+    return { ok: false, message: "There's no room left in my backpack or pockets. Maybe if I rearrange them (B)..." };
   }
 
   function remove(id) {
-    if (carrying === id) carrying = null;
-    else if (pockets.includes(id)) pockets.splice(pockets.indexOf(id), 1);
-    else { const i = grid.findIndex((e) => e.id === id); if (i >= 0) grid.splice(i, 1); }
+    if (carrying === id) { carrying = null; changed(); return; }
+    for (const c of [pockets, pack]) {
+      if (!c) continue;
+      const i = c.items.findIndex((e) => e.id === id);
+      if (i >= 0) { c.items.splice(i, 1); break; }
+    }
     changed();
   }
 
   function reset() {
-    has_backpack = false; has_map = false; pockets = []; carrying = null; grid = []; held = null;
+    has_backpack = false; has_map = false; carrying = null; held = null;
+    pockets = container("pockets", POCKETS_SIZE);
+    pack = null;
     close();
     changed();
   }
 
-  // a one-line summary for the panel under the journal
+  // the lines shown under the journal
   function summary() {
     const hand = carrying ? ITEM_DEFS[carrying].name : "Nothing";
-    if (!has_backpack) {
-      const p = pockets.length ? pockets.map((id) => ITEM_DEFS[id].name).join(", ") : "Empty";
-      return { hand, rest: `Pockets (${pockets.length}/${POCKET_SLOTS}): ${p}`, backpack: false };
-    }
-    const n = grid.length;
-    return { hand, rest: `Backpack: ${n} item${n === 1 ? "" : "s"}`, backpack: true };
+    const names = (c) => c.items.map((e) => ITEM_DEFS[e.id].name).join(", ") || "Empty";
+    if (!has_backpack) return { hand, rest: `Pockets: ${names(pockets)}` };
+    const n = pack.items.length;
+    return { hand, rest: `Backpack: ${n} item${n === 1 ? "" : "s"} · Pockets: ${names(pockets)}` };
   }
 
   function changed() { render(); on_change(); }
 
-  // ---------- The backpack screen ----------
+  // ---------- The inventory screen ----------
 
   function is_open() { return !screen.hidden; }
-
-  function open() {
-    if (!has_backpack) return;
-    screen.hidden = false;
-    render();
-  }
-
-  function close() {
-    if (held) put_back();
-    screen.hidden = true;
-  }
-
+  function open() { screen.hidden = false; render(); }
+  function close() { if (held) put_back(); screen.hidden = true; }
   function toggle() { is_open() ? close() : open(); }
 
-  // return a lifted item to where it came from
+  // return a lifted item to where it came from (or anywhere it fits)
   function put_back() {
     if (!held) return;
     if (held.from === "carry") carrying = held.id;
-    else grid.push({ id: held.id, x: held.from.x, y: held.from.y, rot: held.from.rot });
+    else if (held.from.c && fits(held.from.c, held.id, held.from.rot, held.from.x, held.from.y)) {
+      held.from.c.items.push({ id: held.id, x: held.from.x, y: held.from.y, rot: held.from.rot });
+    } else if (!place_anywhere(held.id, [pack, pockets])) {
+      if (ITEM_DEFS[held.id].weapon && !carrying) carrying = held.id;
+    }
     held = null;
   }
 
@@ -175,8 +190,16 @@ const inventory = (() => {
     g.translate(rw / 2, rh / 2);
     g.rotate((rot * Math.PI) / 2);
     g.drawImage(base, -base.width / 2, -base.height / 2);
-    icon_cache.set(key, c);
-    return c;
+    const url = c.toDataURL();
+    icon_cache.set(key, url);
+    return url;
+  }
+
+  function icon_img(id, rot) {
+    const img = document.createElement("img");
+    img.src = icon_for(id, rot);
+    img.alt = ITEM_DEFS[id].name;
+    return img;
   }
 
   function item_box(id, rot, x, y, cls) {
@@ -187,106 +210,98 @@ const inventory = (() => {
     el.style.top = `calc(${y} * var(--cell))`;
     el.style.width = `calc(${w} * var(--cell))`;
     el.style.height = `calc(${h} * var(--cell))`;
-    const icon = icon_for(id, rot);
-    const img = document.createElement("img");
-    img.src = icon.toDataURL();
-    img.alt = ITEM_DEFS[id].name;
-    el.appendChild(img);
+    el.appendChild(icon_img(id, rot));
     return el;
+  }
+
+  function render_grid(el) {
+    const c = container_for(el);
+    el.querySelectorAll(".inv_item").forEach((n) => n.remove());
+    if (!c) return;
+    el.style.width = `calc(${c.w} * var(--cell))`;
+    el.style.height = `calc(${c.h} * var(--cell))`;
+    for (const e of c.items) el.appendChild(item_box(e.id, e.rot, e.x, e.y));
+    if (held && hover && hover.c === c) {
+      const ok = fits(c, held.id, held.rot, hover.x, hover.y);
+      el.appendChild(item_box(held.id, held.rot, hover.x, hover.y, ok ? "ghost" : "ghost blocked"));
+    }
   }
 
   function render() {
     if (!screen || screen.hidden) return;
-    grid_el.querySelectorAll(".inv_item").forEach((n) => n.remove());
-    for (const e of grid) {
-      const el = item_box(e.id, e.rot, e.x, e.y);
-      el.title = ITEM_DEFS[e.id].name;
-      grid_el.appendChild(el);
-    }
-    // the item you're holding, shown where it would land
-    if (held && hover_cell) {
-      const ok = fits(held.id, held.rot, hover_cell.x, hover_cell.y);
-      grid_el.appendChild(item_box(held.id, held.rot, hover_cell.x, hover_cell.y, ok ? "ghost" : "ghost blocked"));
-    }
+    main_title.textContent = has_backpack ? "Backpack" : "Pockets";
+    pockets_card.hidden = !has_backpack;
+    render_grid(main_grid_el);
+    render_grid(pockets_grid_el);
     carry_el.innerHTML = "";
-    if (carrying) {
-      const img = document.createElement("img");
-      img.src = icon_for(carrying, 0).toDataURL();
-      img.alt = ITEM_DEFS[carrying].name;
-      carry_el.innerHTML = "";
-      carry_el.appendChild(img);
-    }
+    if (carrying) carry_el.appendChild(icon_img(carrying, 0));
     carry_el.classList.toggle("can_drop", !!(held && ITEM_DEFS[held.id].weapon));
     document.getElementById("inv_carry_name").textContent = carrying ? ITEM_DEFS[carrying].name : "Empty hands";
     map_el.innerHTML = "";
-    if (has_map) {
-      const img = document.createElement("img");
-      img.src = icon_for("map", 0).toDataURL();
-      img.alt = "Local map";
-      map_el.appendChild(img);
-    }
+    if (has_map) map_el.appendChild(icon_img("map", 0));
     map_el.disabled = !has_map;
-    document.getElementById("inv_map_name").textContent = has_map ? "Open map (M)" : "No map";
+    document.getElementById("inv_map_name").textContent = has_map ? "Open (M)" : "No map";
     info_el.textContent = held
       ? `Holding: ${ITEM_DEFS[held.id].name}. Click a space to put it down. Q / E to turn it.`
       : hover_item ? ITEM_DEFS[hover_item].hover : DEFAULT_INFO;
   }
 
-  function cell_from_event(e) {
-    const r = grid_el.getBoundingClientRect();
-    const x = Math.floor(((e.clientX - r.left) / r.width) * GRID_W);
-    const y = Math.floor(((e.clientY - r.top) / r.height) * GRID_H);
-    if (x < 0 || y < 0 || x >= GRID_W || y >= GRID_H) return null;
-    return { x, y };
+  function cell_from_event(el, e) {
+    const c = container_for(el);
+    if (!c) return null;
+    const r = el.getBoundingClientRect();
+    const x = Math.floor(((e.clientX - r.left) / r.width) * c.w);
+    const y = Math.floor(((e.clientY - r.top) / r.height) * c.h);
+    if (x < 0 || y < 0 || x >= c.w || y >= c.h) return null;
+    return { c, x, y };
   }
 
   function entry_at(cell) {
-    return grid.find((e) => {
+    return cell.c.items.find((e) => {
       const [w, h] = dims(e.id, e.rot);
       return cell.x >= e.x && cell.x < e.x + w && cell.y >= e.y && cell.y < e.y + h;
     });
   }
 
-  grid_el.addEventListener("pointermove", (e) => {
-    const cell = cell_from_event(e);
-    // aim with the middle of the held item, not its corner
-    if (cell && held) {
-      const [w, h] = dims(held.id, held.rot);
-      cell.x = Math.min(GRID_W - w, Math.max(0, cell.x - Math.floor((w - 1) / 2)));
-      cell.y = Math.min(GRID_H - h, Math.max(0, cell.y - Math.floor((h - 1) / 2)));
-    }
-    const same = cell && hover_cell && cell.x === hover_cell.x && cell.y === hover_cell.y;
-    hover_cell = cell;
-    const entry = cell && !held ? entry_at(cell) : null;
-    const item = entry ? entry.id : null;
-    if (!same || item !== hover_item) { hover_item = item; render(); }
-  });
-  grid_el.addEventListener("pointerleave", () => { hover_cell = null; hover_item = null; render(); });
-  carry_el.addEventListener("pointerenter", () => { hover_item = carrying; render(); });
-  carry_el.addEventListener("pointerleave", () => { hover_item = null; render(); });
-  map_el.addEventListener("pointerenter", () => { hover_item = has_map ? "map" : null; render(); });
-  map_el.addEventListener("pointerleave", () => { hover_item = null; render(); });
-
-  grid_el.addEventListener("click", (e) => {
-    const cell = cell_from_event(e);
-    if (!cell) return;
-    if (held) {
-      const spot = hover_cell || cell;
-      if (fits(held.id, held.rot, spot.x, spot.y)) {
-        grid.push({ id: held.id, x: spot.x, y: spot.y, rot: held.rot });
-        held = null;
-        play_sfx("choice_click");
-        changed();
+  for (const el of [main_grid_el, pockets_grid_el]) {
+    el.addEventListener("pointermove", (e) => {
+      const cell = cell_from_event(el, e);
+      // aim with the middle of the held item, not its corner
+      if (cell && held) {
+        const [w, h] = dims(held.id, held.rot);
+        cell.x = Math.min(cell.c.w - w, Math.max(0, cell.x - Math.floor((w - 1) / 2)));
+        cell.y = Math.min(cell.c.h - h, Math.max(0, cell.y - Math.floor((h - 1) / 2)));
       }
-      return;
-    }
-    const entry = entry_at(cell);
-    if (!entry) return;
-    grid.splice(grid.indexOf(entry), 1);
-    held = { id: entry.id, rot: entry.rot, from: { x: entry.x, y: entry.y, rot: entry.rot } };
-    play_sfx("choice_click");
-    render();
-  });
+      const same = cell && hover && cell.c === hover.c && cell.x === hover.x && cell.y === hover.y;
+      hover = cell;
+      const entry = cell && !held ? entry_at(cell) : null;
+      const item = entry ? entry.id : null;
+      if (!same || item !== hover_item) { hover_item = item; render(); }
+    });
+    el.addEventListener("pointerleave", () => { hover = null; hover_item = null; render(); });
+
+    el.addEventListener("click", (e) => {
+      const cell = cell_from_event(el, e);
+      if (!cell) return;
+      if (held) {
+        const spot = hover && hover.c === cell.c ? hover : cell;
+        if (fits(cell.c, held.id, held.rot, spot.x, spot.y)) {
+          cell.c.items.push({ id: held.id, x: spot.x, y: spot.y, rot: held.rot });
+          held = null;
+          play_sfx("choice_click");
+          changed();
+        }
+        return;
+      }
+      const entry = entry_at(cell);
+      if (!entry) return;
+      cell.c.items.splice(cell.c.items.indexOf(entry), 1);
+      held = { id: entry.id, rot: entry.rot, from: { c: cell.c, x: entry.x, y: entry.y, rot: entry.rot } };
+      hover_item = null;
+      play_sfx("choice_click");
+      render();
+    });
+  }
 
   // the Carrying slot: put a weapon in your hands, swapping with what's there
   carry_el.addEventListener("click", () => {
@@ -294,8 +309,7 @@ const inventory = (() => {
       if (!ITEM_DEFS[held.id].weapon) { info_el.textContent = `I can't carry the ${ITEM_DEFS[held.id].name.toLowerCase()} in my hands like a weapon.`; return; }
       const previous = carrying;
       carrying = held.id;
-      held = previous ? { id: previous, rot: 0, from: "carry_swap" } : null;
-      if (held) held.from = find_spot_for_return(previous);
+      held = previous ? { id: previous, rot: 0, from: { c: null } } : null;
       play_sfx("choice_click");
       changed();
       return;
@@ -307,14 +321,13 @@ const inventory = (() => {
       render();
     }
   });
-
-  // after a swap, the old weapon is "held"; if the screen closes it goes to a free space
-  function find_spot_for_return(id) {
-    const s = find_spot(id);
-    return s ? { x: s.x, y: s.y, rot: s.rot } : "carry";
-  }
+  carry_el.addEventListener("pointerenter", () => { if (!held) { hover_item = carrying; render(); } });
+  carry_el.addEventListener("pointerleave", () => { hover_item = null; render(); });
 
   map_el.addEventListener("click", () => { if (has_map) { close(); on_map_click(); } });
+  map_el.addEventListener("pointerenter", () => { if (!held) { hover_item = has_map ? "map" : null; render(); } });
+  map_el.addEventListener("pointerleave", () => { hover_item = null; render(); });
+
   document.getElementById("inv_rotate_left").addEventListener("click", () => rotate(-1));
   document.getElementById("inv_rotate_right").addEventListener("click", () => rotate(1));
   document.getElementById("inv_close").addEventListener("click", close);

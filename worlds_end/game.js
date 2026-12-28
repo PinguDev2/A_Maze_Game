@@ -361,7 +361,6 @@
     const s = inventory.summary();
     hand_el.textContent = s.hand;
     satchel_el.textContent = s.rest;
-    backpack_button.hidden = !s.backpack;
     map_button.hidden = !inventory.has("map");
   }
 
