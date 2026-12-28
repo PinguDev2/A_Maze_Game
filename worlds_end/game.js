@@ -60,6 +60,12 @@
     show_hint();
   }
 
+  // Debug: show the map with one player icon draft
+  window.preview_player_icon = (key) => {
+    set_player_icon(key);
+    set_map_open(true, true);
+  };
+
   document.addEventListener("keydown", (e) => {
     if (window.intro_active || e.key.toLowerCase() !== "m" || inventory.is_open()) return;
     set_map_open(map_wrap.hidden);
@@ -221,7 +227,6 @@
     const t = now / 1000;
     map.drawImage(map_base, 0, 0);
     const open = reachable();
-    const blink = Math.floor(t * 2.5) % 2 === 0;
 
     // roads
     for (const n of NODES) {
@@ -249,7 +254,7 @@
       if (visited) sprite(map, DOT_7, n.x - 3, n.y - 3, INK);
       else if (passed) sprite(map, RING_7, n.x - 3, n.y - 3, dither_pattern(map, 2, INK));
       else sprite(map, RING_7, n.x - 3, n.y - 3, INK);
-      if (ahead && (blink || hover_node === n.id)) {
+      if (ahead && hover_node === n.id) {
         outline(map, n.x - 5, n.y - 5, 11, 11, INK);
       }
       if (n.id === "paradise") outline(map, n.x - 6, n.y - 6, 13, 13, INK);
@@ -263,10 +268,10 @@
       paradise_label.style.opacity = fog_at(paradise.x, paradise.y) > 0.5 ? 0 : 1;
     }
 
-    // the player: a small flag-pin above their position
-    rect(map, p.x - 2, p.y - 12, 5, 8, PAPER);
-    rect(map, p.x, p.y - 11, 1, 8, INK);
-    rect(map, p.x + 1, p.y - 11, 3, 3, INK);
+    // the player (drafts in map_player.js)
+    const walking = !!state.travel;
+    const from_id = walking ? state.travel.from : state.visited[state.visited.length - 2];
+    draw_player_icon(map, p.x, p.y, t, walking, from_id ? node_by_id[from_id] : null);
   }
 
   // ---------- Drawing the scene each frame ----------
@@ -406,7 +411,7 @@
         ? "Press M to open your map, then choose a road west."
         : "Click items in your cabin to grab them.";
     }
-    else hint_el.textContent = "Click a blinking place on the map to travel on. Each road takes 2 days.";
+    else hint_el.textContent = "Click a place ahead on the map to travel on. Each road takes 2 days.";
   }
 
   // ---------- Arriving somewhere ----------
