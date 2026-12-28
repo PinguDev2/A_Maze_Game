@@ -32,6 +32,17 @@
   map_button.addEventListener("click", () => set_map_open(map_wrap.hidden));
   inventory.set_on_change(() => render_satchel());
   inventory.set_on_map_click(() => set_map_open(true));
+  // Dropping an item: in the cabin it goes back where it was, anywhere else it's left behind
+  inventory.set_on_drop((id) => {
+    add_story(`I leave my ${ITEM_DEFS[id].name.toLowerCase()} behind.`);
+    if (state.node === "home") {
+      const obj = HOME_OBJECTS.find((o) => o.item === id && o.removable);
+      if (obj) state.removed = state.removed.filter((r) => r !== obj.id);
+      if (id === "knife") state.chest_open = false;
+      if (id === "coins") state.found_coins = false;
+    }
+    render_satchel();
+  });
 
   // You can't leave the cabin without these
   const ESSENTIALS_MESSAGE = "I can't leave without my essentials: A weapon, my backpack, and a map of the land.";

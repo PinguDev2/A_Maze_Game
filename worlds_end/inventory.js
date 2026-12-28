@@ -3,14 +3,15 @@
 //  - Carrying: one weapon or tool in hand (the axe, the knife).
 //  - Map: kept in its own slot. Clicking it (or M) shows the map.
 //  - Pockets: a small grid. 2 x 2 before you have a backpack.
-//  - Backpack: a 5 x 5 grid. Once you have it, your pockets become a
-//    4 x 1 strip beside it, and items can be moved between the two.
+//  - Backpack: a 5 x 5 grid. Once you have it, your 2 x 2 pockets sit beside
+//    it, and items can be moved between the two.
+//  - Drop: while holding an item, Drop throws it away.
 // Every item takes its own number of squares (see items.js) and can be turned
 // left or right to make it fit, like Resident Evil.
 
 const PACK_SIZE = [5, 5];
 const POCKETS_SIZE = [2, 2];            // before the backpack
-const POCKETS_WITH_PACK = [4, 1];       // after the backpack
+const POCKETS_WITH_PACK = [2, 2];       // after the backpack (backpacks may change this later)
 
 const inventory = (() => {
   // a container is a grid of squares holding { id, x, y, rot } entries
@@ -24,6 +25,8 @@ const inventory = (() => {
   let held = null;           // lifted item: { id, rot, from: { c, x, y, rot } | "carry" }
   let on_change = () => {};
   let on_map_click = () => {};
+  let on_drop = () => {};
+  const drop_el = document.getElementById("inv_drop");
 
   const screen = document.getElementById("inventory");
   const main_grid_el = document.getElementById("inv_grid");
@@ -241,8 +244,9 @@ const inventory = (() => {
     if (has_map) map_el.appendChild(icon_img("map", 0));
     map_el.disabled = !has_map;
     document.getElementById("inv_map_name").textContent = has_map ? "Open (M)" : "No map";
+    drop_el.hidden = !held;
     info_el.textContent = held
-      ? `Holding: ${ITEM_DEFS[held.id].name}. Click a space to put it down. Q / E to turn it.`
+      ? `Holding: ${ITEM_DEFS[held.id].name}. Click a space to put it down, Q / E to turn it, or Drop it.`
       : hover_item ? ITEM_DEFS[hover_item].hover : DEFAULT_INFO;
   }
 
@@ -331,6 +335,16 @@ const inventory = (() => {
   document.getElementById("inv_rotate_left").addEventListener("click", () => rotate(-1));
   document.getElementById("inv_rotate_right").addEventListener("click", () => rotate(1));
   document.getElementById("inv_close").addEventListener("click", close);
+  // Drop: the held item leaves your inventory
+  drop_el.addEventListener("click", () => {
+    if (!held) return;
+    const id = held.id;
+    held = null;
+    hover_item = null;
+    play_sfx("choice_click");
+    changed();
+    on_drop(id);
+  });
   screen.addEventListener("click", (e) => { if (e.target === screen) close(); });
 
   document.addEventListener("keydown", (e) => {
@@ -347,5 +361,6 @@ const inventory = (() => {
     has_backpack: () => has_backpack,
     set_on_change(fn) { on_change = fn; },
     set_on_map_click(fn) { on_map_click = fn; },
+    set_on_drop(fn) { on_drop = fn; },
   };
 })();
