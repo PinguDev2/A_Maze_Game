@@ -307,12 +307,23 @@ h1 {
 .inv_side_col .inv_slot_card { flex: 0 0 auto; justify-content: flex-start; }
 .inv_pack_card[hidden] { display: none; }
 #inv_controls_block { align-self: stretch; }
-#inv_pockets_card .inv_controls { flex-direction: column; align-items: stretch; gap: 6px; }
-#inv_pockets_card .inv_close_row { justify-content: flex-end; }
-#inv_pockets_card #inv_info { font-size: 16px; }
+/* under the pockets, everything is stacked and centred: Q / E, Close, Drop */
+#inv_pockets_card .inv_controls { flex-direction: column; align-items: center; gap: 6px; }
+#inv_pockets_card .inv_turn { justify-content: center; }
+#inv_info[hidden] { display: none; }
+/* beside the backpack, Drop sits next to Close */
+.inv_pack_card .inv_controls { flex-wrap: nowrap; }
+.inv_pack_card .inv_drop_row { margin-left: auto; margin-right: 4px; }
+.inv_pack_card .inv_close_row { order: 3; }
+
+#inv_drop:disabled { color: var(--dim); border-color: #444; cursor: default; background: none; }
+
+/* the selected item: a yellow outline */
+.inv_item.selected { border-color: #f2d03b; outline: 1px solid #f2d03b; }
+.inv_item.ghost:not(.blocked) { border-color: #f2d03b; }
+#inv_carry.selected { border-color: #f2d03b; outline: 2px solid #f2d03b; outline-offset: 2px; }
 .inv_pockets_side { align-self: flex-start; }
 #inv_pockets_card[hidden] { display: none; }
-#inv_drop[hidden] { display: none; }
 .inv_slot_card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; }
 .inv_slot_card h2 { align-self: stretch; text-align: center; font-size: 12px; margin-bottom: 4px; }
 
@@ -349,6 +360,7 @@ h1 {
 }
 
 .inv_turn button:hover { background: var(--paper); color: var(--ink); }
+.inv_turn button:disabled:hover { background: none; color: var(--dim); }
 
 #inv_info { margin: 10px 0 0; min-height: 2.3em; color: var(--dim); font-size: 18px; width: 100%; }
 

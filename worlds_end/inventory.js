@@ -218,6 +218,10 @@ const inventory = (() => {
     el.style.width = `calc(${c.w} * var(--cell))`;
     el.style.height = `calc(${c.h} * var(--cell))`;
     for (const e of c.items) el.appendChild(item_box(e.id, e.rot, e.x, e.y));
+    // the selected item stays visible where it came from, outlined in yellow
+    if (held && held.from && held.from.c === c) {
+      el.appendChild(item_box(held.id, held.from.rot, held.from.x, held.from.y, "selected"));
+    }
     if (held && hover && hover.c === c) {
       const ok = fits(c, held.id, held.rot, hover.x, hover.y);
       el.appendChild(item_box(held.id, held.rot, hover.x, hover.y, ok ? "ghost" : "ghost blocked"));
@@ -236,8 +240,13 @@ const inventory = (() => {
     carry_el.innerHTML = "";
     if (carrying) carry_el.appendChild(icon_img(carrying, 0));
     carry_el.classList.toggle("can_drop", !!(held && ITEM_DEFS[held.id].weapon));
+    carry_el.classList.toggle("selected", !!(held && held.from === "carry"));
+    if (held && held.from === "carry") carry_el.appendChild(icon_img(held.id, 0));
     document.getElementById("inv_carry_name").textContent = carrying ? ITEM_DEFS[carrying].name : "Empty hands";
-    drop_el.hidden = !held;
+    // Drop is always shown, but only works while an item is selected
+    drop_el.disabled = !held;
+    drop_el.title = held ? `Drop the ${ITEM_DEFS[held.id].name.toLowerCase()}` : "Select an item first";
+    info_el.hidden = !has_backpack;          // no help text in the small pockets-only menu
     info_el.textContent = held
       ? `Holding: ${ITEM_DEFS[held.id].name}. Click a space to put it down, Q / E to turn it, or Drop it.`
       : hover_item ? ITEM_DEFS[hover_item].hover : DEFAULT_INFO;
