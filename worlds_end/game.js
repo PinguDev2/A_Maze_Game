@@ -60,12 +60,6 @@
     show_hint();
   }
 
-  // Debug: show the map with one player icon draft
-  window.preview_player_icon = (key) => {
-    set_player_icon(key);
-    set_map_open(true, true);
-  };
-
   document.addEventListener("keydown", (e) => {
     if (window.intro_active || e.key.toLowerCase() !== "m" || inventory.is_open()) return;
     set_map_open(map_wrap.hidden);
@@ -266,7 +260,7 @@
       paradise_label.style.opacity = fog_at(paradise.x, paradise.y) > 0.5 ? 0 : 1;
     }
 
-    // the player (drafts in map_player.js)
+    // the player: an arrow with footprints (map_player.js)
     const walking = !!state.travel;
     const from_id = walking ? state.travel.from : state.visited[state.visited.length - 2];
     draw_player_icon(map, p.x, p.y, t, walking, from_id ? node_by_id[from_id] : null);
