@@ -233,6 +233,7 @@ const inventory = (() => {
   function render() {
     if (!screen || screen.hidden) return;
     main_title.textContent = has_backpack ? "Backpack" : "Pockets";
+    screen.querySelector(".inv_layout").classList.toggle("has_pack", has_backpack);
     pockets_card.hidden = !has_backpack;
     render_grid(main_grid_el);
     render_grid(pockets_grid_el);

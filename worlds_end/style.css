@@ -301,7 +301,10 @@ h1 {
    so their top and bottom edges line up with it. Pockets sit top-aligned on the right. */
 .inv_layout { display: flex; gap: 12px; align-items: stretch; justify-content: center; flex-wrap: wrap; max-width: calc(100vw - 16px); }
 .inv_side_col { display: flex; flex-direction: column; gap: 12px; width: calc(2.4 * var(--cell)); }
-.inv_side_col .inv_slot_card { flex: 1; justify-content: center; }
+/* Carrying grows to fill the column; Map only takes the room it needs */
+.inv_side_col .carry_card { flex: 1 1 auto; justify-content: flex-start; }
+.inv_side_col .map_card { flex: 0 0 auto; }
+.carry_card #inv_carry { flex: 1 1 auto; }
 .inv_pockets_side { align-self: flex-start; }
 #inv_pockets_card[hidden] { display: none; }
 #inv_drop[hidden] { display: none; }
@@ -318,8 +321,8 @@ h1 {
   cursor: pointer;
 }
 
-#inv_carry { width: calc(1.2 * var(--cell)); height: calc(2.6 * var(--cell)); }
-#inv_map { width: calc(1.4 * var(--cell)); height: calc(1.4 * var(--cell)); }
+#inv_carry { width: calc(1.2 * var(--cell)); min-height: calc(1.6 * var(--cell)); }
+#inv_map { width: calc(1.1 * var(--cell)); height: calc(1.1 * var(--cell)); }
 #inv_map:disabled { border-style: dashed; border-color: var(--dim); cursor: default; }
 #inv_map:not(:disabled):hover { outline: 2px solid var(--paper); outline-offset: 2px; }
 
@@ -329,6 +332,8 @@ h1 {
 /* the card is as wide as a 5 x 5 grid, and the dashed rule, the buttons and the
    grey text all span exactly that width, so their edges line up */
 .inv_pack_card { width: calc(5 * var(--cell) + 4px); box-sizing: content-box; }
+/* with only pockets, the card shrinks to the small grid (wide enough for its buttons) */
+.inv_layout:not(.has_pack) .inv_pack_card { width: max(calc(2 * var(--cell) + 4px), 270px); }
 .inv_controls { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; width: 100%; }
 .inv_turn { display: flex; gap: 4px; }
 
