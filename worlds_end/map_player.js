@@ -64,10 +64,20 @@ const PLAYER_ICON_DRAFTS = {
       // an arrow with a long, round-topped body, pointing down at the place
       const bob = Math.round(Math.sin(t * 4) + 1);        // 0-2 pixels, bobbing down towards the place
       const head = cy - 9 + bob;                          // top row of the arrowhead
-      rect(g, cx - 4, head - 6, 9, 11, PAPER);            // clear space behind it
-      rect(g, cx, head - 5, 1, 1, INK);                   // rounded top of the body
-      rect(g, cx - 1, head - 4, 3, 4, INK);               // the body
-      for (let r = 0; r < 4; r++) rect(g, cx - 3 + r, head + r, 7 - r * 2, 1, INK);   // the arrowhead
+      // the arrow's pixels: rounded top, body, then the arrowhead narrowing to a tip
+      const px = [[0, -5]];
+      for (let y = -4; y < 0; y++) for (let x = -1; x <= 1; x++) px.push([x, y]);
+      for (let r = 0; r < 4; r++) for (let x = -3 + r; x <= 3 - r; x++) px.push([x, r]);
+      // a thin paper outline so it reads over roads, but never below the arrow's
+      // tip, so it can't cover the place it's pointing at
+      const on = new Set(px.map(([x, y]) => x + "," + y));
+      for (const [x, y] of px) {
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, -1], [0, 1]]) {
+          const nx = x + dx, ny = y + dy;
+          if (ny <= 2 && !on.has(nx + "," + ny)) rect(g, cx + nx, head + ny, 1, 1, PAPER);
+        }
+      }
+      for (const [x, y] of px) rect(g, cx + x, head + y, 1, 1, INK);
     },
     wants_from: true,
   },
