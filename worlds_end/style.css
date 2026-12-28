@@ -187,8 +187,11 @@ h1 {
   margin-right: 6px;
 }
 
+/* the buttons get their own row, flush with the left edge of the lines above */
+.panel_buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+
 #open_backpack {
-  margin-left: 8px;
+  margin-left: 0;
   padding: 2px 8px;
   font: 400 11px/1.2 "Silkscreen", monospace;
   color: var(--ink);
