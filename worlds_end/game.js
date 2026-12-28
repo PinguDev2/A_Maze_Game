@@ -31,10 +31,10 @@
   backpack_button.addEventListener("click", () => inventory.open());
   map_button.addEventListener("click", () => set_map_open(map_wrap.hidden));
   inventory.set_on_change(() => render_satchel());
-  inventory.set_on_map_click(() => set_map_open(true));
   // Dropping an item: in the cabin it goes back where it was, anywhere else it's left behind
   inventory.set_on_drop((id) => {
     add_story(`I leave my ${ITEM_DEFS[id].name.toLowerCase()} behind.`);
+    if (id === "map") set_map_open(false);
     if (state.node === "home") {
       const obj = HOME_OBJECTS.find((o) => o.item === id && o.removable);
       if (obj) state.removed = state.removed.filter((r) => r !== obj.id);

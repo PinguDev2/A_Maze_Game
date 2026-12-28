@@ -1,10 +1,9 @@
 // World's End - what the player carries, and the inventory screen (B).
 //
 //  - Carrying: one weapon or tool in hand (the axe, the knife).
-//  - Map: kept in its own slot. Clicking it (or M) shows the map.
 //  - Pockets: a small grid. 2 x 2 before you have a backpack.
-//  - Backpack: a 5 x 5 grid. Once you have it, your 2 x 2 pockets sit beside
-//    it, and items can be moved between the two.
+//  - Backpack: a 5 x 5 grid beside the pockets; items move between the two.
+//    Before you have one, the buttons and help text sit under the pockets.
 //  - Drop: while holding an item, Drop throws it away.
 // Every item takes its own number of squares (see items.js) and can be turned
 // left or right to make it fit, like Resident Evil.
@@ -18,13 +17,11 @@ const inventory = (() => {
   function container(name, [w, h]) { return { name, w, h, items: [] }; }
 
   let has_backpack = false;
-  let has_map = false;
   let carrying = null;
   let pockets = container("pockets", POCKETS_SIZE);
   let pack = null;
   let held = null;           // lifted item: { id, rot, from: { c, x, y, rot } | "carry" }
   let on_change = () => {};
-  let on_map_click = () => {};
   let on_drop = () => {};
   const drop_el = document.getElementById("inv_drop");
 
@@ -32,20 +29,19 @@ const inventory = (() => {
   const main_grid_el = document.getElementById("inv_grid");
   const pockets_grid_el = document.getElementById("inv_pockets");
   const pockets_card = document.getElementById("inv_pockets_card");
-  const main_title = document.getElementById("inv_main_title");
   const carry_el = document.getElementById("inv_carry");
-  const map_el = document.getElementById("inv_map");
+  const controls_el = document.getElementById("inv_controls_block");
+  const pack_card = document.querySelector(".inv_pack_card");
   const info_el = document.getElementById("inv_info");
   const DEFAULT_INFO = "Click an item in your inventory to move or rotate it left or right.";
 
   let hover = null;          // { c, x, y } square under the mouse
   let hover_item = null;     // item under the mouse, for the grey description
 
-  // which container each grid on screen shows: the big one is the backpack once
-  // you have it (pockets before that); the small strip is the pockets
+  // which container each grid on screen shows
   function container_for(el) {
-    if (el === main_grid_el) return has_backpack ? pack : pockets;
-    return has_backpack ? pockets : null;
+    if (el === main_grid_el) return pack;
+    return pockets;
   }
 
   // ---------- Shape helpers ----------
@@ -93,7 +89,6 @@ const inventory = (() => {
 
   function has(id) {
     if (id === "backpack") return has_backpack;
-    if (id === "map") return has_map;
     return all_ids().includes(id);
   }
 
@@ -103,14 +98,13 @@ const inventory = (() => {
     if (id === "backpack") {
       has_backpack = true;
       pack = container("pack", PACK_SIZE);
-      // the pockets become a strip beside the backpack; what was in them is re-packed
+      // the pockets may change size with a backpack; what was in them is re-packed
       const moving = pockets.items.map((e) => e.id);
       pockets = container("pockets", POCKETS_WITH_PACK);
       moving.forEach((m) => place_anywhere(m, [pockets, pack]));
       changed();
       return { ok: true };
     }
-    if (def.slot === "map") { has_map = true; changed(); return { ok: true }; }
     if (def.weapon && !carrying) { carrying = id; changed(); return { ok: true }; }
     if (place_anywhere(id, [pack, pockets])) { changed(); return { ok: true }; }
     if (!has_backpack) {
@@ -134,7 +128,7 @@ const inventory = (() => {
   }
 
   function reset() {
-    has_backpack = false; has_map = false; carrying = null; held = null;
+    has_backpack = false; carrying = null; held = null;
     pockets = container("pockets", POCKETS_SIZE);
     pack = null;
     close();
@@ -232,19 +226,17 @@ const inventory = (() => {
 
   function render() {
     if (!screen || screen.hidden) return;
-    main_title.textContent = has_backpack ? "Backpack" : "Pockets";
     screen.querySelector(".inv_layout").classList.toggle("has_pack", has_backpack);
-    pockets_card.hidden = !has_backpack;
+    pack_card.hidden = !has_backpack;
+    // the buttons and help text go under the backpack, or under the pockets if there's no backpack
+    const home = has_backpack ? pack_card : pockets_card;
+    if (controls_el.parentElement !== home) home.appendChild(controls_el);
     render_grid(main_grid_el);
     render_grid(pockets_grid_el);
     carry_el.innerHTML = "";
     if (carrying) carry_el.appendChild(icon_img(carrying, 0));
     carry_el.classList.toggle("can_drop", !!(held && ITEM_DEFS[held.id].weapon));
     document.getElementById("inv_carry_name").textContent = carrying ? ITEM_DEFS[carrying].name : "Empty hands";
-    map_el.innerHTML = "";
-    if (has_map) map_el.appendChild(icon_img("map", 0));
-    map_el.disabled = !has_map;
-    document.getElementById("inv_map_name").textContent = has_map ? "Open (M)" : "No map";
     drop_el.hidden = !held;
     info_el.textContent = held
       ? `Holding: ${ITEM_DEFS[held.id].name}. Click a space to put it down, Q / E to turn it, or Drop it.`
@@ -329,9 +321,6 @@ const inventory = (() => {
   carry_el.addEventListener("pointerenter", () => { if (!held) { hover_item = carrying; render(); } });
   carry_el.addEventListener("pointerleave", () => { hover_item = null; render(); });
 
-  map_el.addEventListener("click", () => { if (has_map) { close(); on_map_click(); } });
-  map_el.addEventListener("pointerenter", () => { if (!held) { hover_item = has_map ? "map" : null; render(); } });
-  map_el.addEventListener("pointerleave", () => { hover_item = null; render(); });
 
   document.getElementById("inv_rotate_left").addEventListener("click", () => rotate(-1));
   document.getElementById("inv_rotate_right").addEventListener("click", () => rotate(1));
@@ -361,7 +350,6 @@ const inventory = (() => {
     take, has, remove, reset, summary, all_ids, open, close, toggle, is_open,
     has_backpack: () => has_backpack,
     set_on_change(fn) { on_change = fn; },
-    set_on_map_click(fn) { on_map_click = fn; },
     set_on_drop(fn) { on_drop = fn; },
   };
 })();

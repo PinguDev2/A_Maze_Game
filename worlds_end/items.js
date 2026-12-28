@@ -7,7 +7,6 @@
 //   journal - the entry written when the player picks it up:
 //             title, text, and a grey note underneath
 //   icon    - draws the item for the backpack, in a box of size * ICON_CELL pixels
-//   slot    - (optional) "map": kept in its own slot instead of the grid
 //   hover   - grey description shown under the backpack grid when hovered
 //
 // To add an item: add an entry here, then place it in the world
@@ -50,7 +49,7 @@ const ITEM_DEFS = {
     },
   },
   map: {
-    name: "Local map", weapon: false, size: [2, 2], slot: "map",
+    name: "Local map", weapon: false, size: [4, 1],
     hover: "A map of the area. Critical for me to plot my way West.",
     journal: {
       title: "Local Map",
@@ -58,11 +57,16 @@ const ITEM_DEFS = {
       note: "Map: Press \"M\" to see a map of the area and plot where you will go.",
     },
     icon(g) {
-      rect(g, 2, 4, 20, 16, PAPER);                    // paper
-      rect(g, 8, 4, 1, 16, INK); rect(g, 15, 4, 1, 16, INK);   // folds
-      line(g, 4, 16, 10, 10, INK); line(g, 10, 10, 14, 13, INK); line(g, 14, 13, 20, 7, INK);   // road
-      rect(g, 18, 6, 3, 3, INK);                       // the X
-      dither(g, 3, 5, 4, 4, 1, INK);
+      // a rolled-up sheet of paper, lying on its side
+      rect(g, 3, 3, 40, 7, PAPER);                    // the roll
+      rect(g, 3, 3, 40, 1, INK);                      // top shadow line
+      dither(g, 4, 7, 38, 2, 1, INK);                 // shading underneath
+      rect(g, 42, 2, 4, 9, PAPER);                    // the rolled end
+      rect(g, 43, 4, 2, 5, INK);                      // the hollow of the roll
+      rect(g, 44, 5, 1, 3, PAPER);
+      rect(g, 30, 10, 14, 2, PAPER);                  // loose edge of the sheet
+      line(g, 30, 10, 44, 10, INK);
+      rect(g, 2, 4, 1, 5, PAPER);                     // far end
     },
   },
   lantern: {
