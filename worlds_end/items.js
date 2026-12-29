@@ -8,15 +8,15 @@
 //             title, text, and a grey note underneath
 //   icon    - draws the item for the backpack, in a box of size * ICON_CELL pixels
 //   hover   - grey description shown under the backpack grid when hovered
-//   pickup_seconds - (optional) how much it takes off the clock to pick up, in real
-//             seconds (the clock: time until the horde catches you). If left out,
-//             it's worked out from the size: bigger items take longer.
+//   pickup_minutes - (optional) how long it takes to pick up, in minutes on the
+//             pocket watch. If left out, it's worked out from the size: bigger
+//             items take longer.
 //
 // To add an item: add an entry here, then place it in the world
 // (HOME_OBJECTS in scenes.js, or a "find" event in world_map.js).
 
 const ICON_CELL = 12;   // pixels per backpack square in an item's icon
-const PICKUP_SECONDS_PER_SQUARE = 15;   // gentle for now: a 1x1 letter takes 15 sec, the 2x3 coat 1 min 30 sec
+const PICKUP_MINUTES_PER_SQUARE = 1;   // gentle for now: a 1x1 letter takes 1 min, the 2x3 coat 6 min (pocket watch time)
 
 const ITEM_DEFS = {
   axe: {
@@ -218,9 +218,9 @@ const ITEM_DEFS = {
 // The short names, used by the story and the map
 const ITEMS = Object.fromEntries(Object.entries(ITEM_DEFS).map(([id, d]) => [id, d.name]));
 
-// How much picking an item up takes off the clock, in real seconds
-function pickup_seconds(id) {
+// How long picking an item up takes, in minutes on the pocket watch
+function pickup_minutes(id) {
   const def = ITEM_DEFS[id];
-  if (def.pickup_seconds != null) return def.pickup_seconds;
-  return def.size[0] * def.size[1] * PICKUP_SECONDS_PER_SQUARE;
+  if (def.pickup_minutes != null) return def.pickup_minutes;
+  return def.size[0] * def.size[1] * PICKUP_MINUTES_PER_SQUARE;
 }

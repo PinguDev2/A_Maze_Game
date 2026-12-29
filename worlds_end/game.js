@@ -429,7 +429,8 @@
     return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
   }
   function render_debug_timer() {
-    debug_timer_el.textContent = `DEBUG  played ${mm_ss(state.played_ms)}  ·  watch ${mm_ss(state.hours_left * REAL_MS_PER_HOUR)} left`;
+    const watch_minutes = Math.floor(state.hours_left * 60);
+    debug_timer_el.textContent = `DEBUG  played ${mm_ss(state.played_ms)}  ·  watch ${Math.floor(watch_minutes / 60)}h ${String(watch_minutes % 60).padStart(2, "0")}m left (${mm_ss(state.hours_left * REAL_MS_PER_HOUR)} real)`;
   }
 
   // Picks an item up and writes its journal entry. Returns false if there's no room.
@@ -442,26 +443,24 @@
     play_pickup_sound();
     add_item_entry(id);
     render_satchel();
-    spend_hours(real_seconds_to_hours(pickup_seconds(id)), true);   // bigger items take longer to pick up
+    spend_hours(pickup_minutes(id) / 60, true);   // bigger items take longer to pick up
     return true;
   }
 
-  // Every cost the player sees is in real time on the clock (time until the horde
-  // catches you), so "1 min 30 sec" takes exactly 1:30 off it.
-  function real_seconds_to_hours(seconds) { return (seconds * 1000) / REAL_MS_PER_HOUR; }
-  function hours_to_real_seconds(hours) { return Math.round((hours * REAL_MS_PER_HOUR) / 1000); }
+  // Every cost the player sees is in pocket watch time, the same time as the
+  // hands and the journal's "Hour" headings. (15 real minutes = 1 watch hour.)
 
-  // "1 min 30 sec", "15 sec", "7 min 30 sec": for the grey hover text
-  function duration_words(seconds) {
-    const m = Math.floor(seconds / 60), s = seconds % 60;
-    if (!m) return `${s} sec`;
-    return s ? `${m} min ${s} sec` : `${m} min`;
+  // "4 min", "1 hour", "1 hour 30 min": for the grey hover text
+  function duration_words(hours) {
+    const total = Math.round(hours * 60), h = Math.floor(total / 60), m = total % 60;
+    const hour_part = h ? `${h} hour${h === 1 ? "" : "s"}` : "";
+    const min_part = m ? `${m} min` : "";
+    return [hour_part, min_part].filter(Boolean).join(" ") || "0 min";
   }
 
-  // "-1:30": what a time cost looks like under the pocket watch
+  // "-4 MIN", "-1 HOUR": what a time cost looks like under the pocket watch
   function cost_label(hours) {
-    const total = hours_to_real_seconds(hours);
-    return `-${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+    return "-" + duration_words(hours).toUpperCase().replace("HOURS", "HRS");
   }
 
   // Costs like roads, events and pickups are wound onto the watch over a moment,
@@ -482,7 +481,7 @@
         ? "Press M to open your map, then choose a road west."
         : "Click items in your cabin to grab them.";
     }
-    else hint_el.textContent = `Click a place ahead on the map to travel on. Each road takes ${duration_words(hours_to_real_seconds(ROAD_HOURS))}.`;
+    else hint_el.textContent = `Click a place ahead on the map to travel on. Each road takes ${duration_words(ROAD_HOURS)}.`;
   }
 
   // ---------- Arriving somewhere ----------
@@ -622,7 +621,7 @@
     scene_canvas.style.cursor = hover_object ? "pointer" : "default";
     if (hover_object && !state.pending_choice) {
       hint_el.textContent = hover_object.removable
-        ? `${hover_object.name} · ${duration_words(pickup_seconds(hover_object.item))}`   // the cost, before you commit
+        ? `${hover_object.name} · ${duration_words(pickup_minutes(hover_object.item) / 60)}`   // the cost, before you commit
         : hover_object.name;
     }
     else show_hint();
