@@ -442,12 +442,24 @@
     play_pickup_sound();
     add_item_entry(id);
     render_satchel();
+    spend_hours(pickup_minutes(id) / 60, true);   // bigger items take longer to pick up
     return true;
   }
 
-  // Costs like roads and events are wound onto the watch over a moment, not all at once.
-  function spend_hours(h) {
-    if (h > 0) state.pending_hours += h;
+  // "-5 MIN", "-1 HOUR": what a time cost looks like under the pocket watch
+  function cost_label(hours) {
+    const minutes = Math.round(hours * 60);
+    if (minutes < 60) return `-${minutes} MIN`;
+    const h = minutes / 60;
+    return `-${Number.isInteger(h) ? h : h.toFixed(1)} HOUR${h === 1 ? "" : "S"}`;
+  }
+
+  // Costs like roads, events and pickups are wound onto the watch over a moment,
+  // not all at once. show_cost pops the amount up under the watch.
+  function spend_hours(h, show_cost) {
+    if (h <= 0) return;
+    state.pending_hours += h;
+    if (show_cost) horde_clock.show_cost(cost_label(h));
   }
 
   function show_hint() {
@@ -479,7 +491,7 @@
     const ev = node.event;
     if (ev && ev.type === "hazard") {
       if (inventory.has(ev.avoid_with)) add_story(ev.pass, "good");
-      else { add_story(ev.fail, "bad"); spend_hours(ev.delay_hours); }
+      else { add_story(ev.fail, "bad"); spend_hours(ev.delay_hours, true); }
     }
     if (ev && ev.type === "find") {
       add_story(ev.text, "good");
@@ -501,7 +513,7 @@
           add_story(c.result, c.hours ? "bad" : "good");
           if (c.needs) inventory.remove(c.needs);
           render_satchel();
-          spend_hours(c.hours);
+          spend_hours(c.hours, true);
           show_hint();
         });
         choices_el.appendChild(b);
@@ -515,7 +527,7 @@
     if (state.node === "home" && !has_essentials()) { add_story(ESSENTIALS_MESSAGE, "bad"); return; }
     state.travel = { from: state.node, to: id, start: game_ms };
     play_sfx("travel_steps");
-    spend_hours(ROAD_HOURS);
+    spend_hours(ROAD_HOURS, true);
     choices_el.innerHTML = "";
     hint_el.textContent = "Travelling…";
   }
@@ -598,7 +610,11 @@
     if (paused) { scene_canvas.style.cursor = "default"; return; }
     hover_object = object_at(to_canvas(scene_canvas, e, SCENE_W, SCENE_H));
     scene_canvas.style.cursor = hover_object ? "pointer" : "default";
-    if (hover_object && !state.pending_choice) hint_el.textContent = hover_object.name;
+    if (hover_object && !state.pending_choice) {
+      hint_el.textContent = hover_object.removable
+        ? `${hover_object.name} · ${pickup_minutes(hover_object.item)} min`   // the cost, before you commit
+        : hover_object.name;
+    }
     else show_hint();
   });
 

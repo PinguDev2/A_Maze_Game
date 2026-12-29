@@ -245,5 +245,15 @@ const horde_clock = (() => {
 
   function close() { pinned = false; hovering = false; refresh_open(); }
 
-  return { MAX_HOURS, draw_big_now: () => draw_big(big_g, last_t), init, handle_key, set_hours_left, update, reset, close, set_on_close, is_open };
+  // A time cost ("-5 MIN") pops up under the small watch and dissolves through the dither.
+  function show_cost(text) {
+    const pop = document.createElement("div");
+    pop.className = "cost_pop";
+    pop.textContent = text;
+    corner.appendChild(pop);
+    setTimeout(() => pop.remove(), 2000);
+    jolt();
+  }
+
+  return { MAX_HOURS, show_cost, draw_big_now: () => draw_big(big_g, last_t), init, handle_key, set_hours_left, update, reset, close, set_on_close, is_open };
 })();
