@@ -693,7 +693,15 @@ a:focus-visible, button:focus-visible {
 /* ---------- Pocket watch (horde_clock.js) ---------- */
 
 /* the belongings text on the left, the watch in the bottom-right corner */
-#satchel_row { flex-direction: row; align-items: flex-end; gap: 10px; }
+/* belongings on the left, the watch on the right, the buttons along the bottom */
+#satchel_row {
+  display: grid; grid-template-columns: 1fr auto;
+  grid-template-areas: "text watch" "buttons buttons";
+  align-items: end; column-gap: 10px; row-gap: 8px;
+}
+#satchel_row .satchel_text { grid-area: text; }
+#satchel_row #watch_corner { grid-area: watch; }
+#satchel_row .panel_buttons { grid-area: buttons; }
 .satchel_text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 
 #watch_corner {

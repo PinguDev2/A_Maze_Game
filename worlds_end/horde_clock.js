@@ -175,6 +175,9 @@ const horde_clock = (() => {
     satchel_text.className = "satchel_text";
     while (satchel_row.firstChild) satchel_text.appendChild(satchel_row.firstChild);
     satchel_row.appendChild(satchel_text);
+    // the buttons stay a direct child, so they can run along the bottom under the watch
+    const buttons = satchel_text.querySelector(".panel_buttons");
+    if (buttons) satchel_row.appendChild(buttons);
 
     corner = document.createElement("button");
     corner.type = "button"; corner.id = "watch_corner";
