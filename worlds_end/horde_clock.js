@@ -155,6 +155,17 @@ const horde_clock = (() => {
 
   function toggle_pinned() { pinned = !pinned; refresh_open(); }
 
+  // the big watch uses the largest whole-pixel scale (3x, 2x or 1x) that fits the scene,
+  // leaving room for the PAUSED label when paused. Whole numbers keep the pixels square.
+  let big_scale = 0;
+  function fit_big(room_for_label) {
+    const space = document.getElementById("scene").offsetHeight - (room_for_label ? 80 : 16);
+    const scale = Math.max(1, Math.min(BIG_SCALE, Math.floor(space / BIG_H)));
+    if (scale === big_scale) return;
+    big_scale = scale;
+    big.style.width = BIG_W * scale + "px"; big.style.height = BIG_H * scale + "px";
+  }
+
   // ---------- public ----------
 
   function init() {
@@ -198,8 +209,10 @@ const horde_clock = (() => {
 
   function set_hours_left(h) { hours_left = Math.max(0, Math.min(START_HOURS, h)); }
 
+  let last_t = 0;
   function update(now) {
     const t = now / 1000;
+    last_t = t;
     const final = in_final_hour();
     // the hand moved this frame (travel): a fast run of ticks
     if (hours_left < last_hours - 0.0001) spin_until = t + 0.1;
@@ -215,6 +228,8 @@ const horde_clock = (() => {
     }
     corner.classList.toggle("final_hour", final);
     draw_mini(mini_g, t);
+    const paused = document.body.classList.contains("paused");
+    if (is_open() || paused) fit_big(paused);
     if (is_open()) draw_big(big_g, t);
   }
 
@@ -227,5 +242,5 @@ const horde_clock = (() => {
 
   function close() { pinned = false; hovering = false; refresh_open(); }
 
-  return { START_HOURS, init, handle_key, set_hours_left, update, reset, close, set_on_close, is_open };
+  return { START_HOURS, draw_big_now: () => draw_big(big_g, last_t), init, handle_key, set_hours_left, update, reset, close, set_on_close, is_open };
 })();

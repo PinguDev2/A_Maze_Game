@@ -60,11 +60,49 @@
     show_hint();
   }
 
+  // ---------- Pause: the game clock stops, the journal still works ----------
+
+  const pause_button = document.getElementById("pause_button");
+  const PAUSED_HINT = "PAUSED\nThe horde awaits.";
+  const PAUSED_MUSIC_LEVEL = 0.35;   // music keeps playing, quieter, so it feels paused rather than broken
+  let paused = false;
+
+  function set_paused(on) {
+    if (on && (state.over || window.intro_active)) return;
+    if (paused === on) return;
+    paused = on;
+    document.body.classList.toggle("paused", on);
+    pause_button.textContent = on ? "Resume (P)" : "Pause (P)";
+    pause_button.setAttribute("aria-pressed", on ? "true" : "false");
+    if (on && document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    if (music_started && !music_muted) {
+      clearInterval(music_fade_timer);
+      music.volume = perceived_volume(music_volume) * (on ? PAUSED_MUSIC_LEVEL : 1);
+    }
+    hover_object = null;
+    show_hint();
+    if (on) horde_clock.draw_big_now();   // the big watch comes up, frozen mid-tick
+  }
+
+  pause_button.addEventListener("click", () => set_paused(!paused));
+
+  // switching tabs or windows never costs time
+  document.addEventListener("visibilitychange", () => { if (document.hidden) set_paused(true); });
+  window.addEventListener("blur", () => set_paused(true));
+
   document.addEventListener("keydown", (e) => {
-    if (window.intro_active || inventory.is_open() || e.repeat) return;
+    if (window.intro_active) return;
+    // Space would also press a focused button or scroll the page, so it's always taken here
+    if (e.code === "Space" || e.key.toLowerCase() === "p") {
+      e.preventDefault();
+      if (!e.repeat) set_paused(!paused);
+      return;
+    }
+    if (inventory.is_open() || e.repeat) return;
     if (e.key.toLowerCase() === "m") set_map_open(map_wrap.hidden);
     else if (!state.over) horde_clock.handle_key(e);
   });
+  document.addEventListener("keyup", (e) => { if (e.code === "Space" && !window.intro_active) e.preventDefault(); });
 
   // ---------- Journal arrows: jump to the start of the previous or next entry ----------
 
@@ -399,6 +437,7 @@
 
   function show_hint() {
     if (state.over) { hint_el.textContent = ""; return; }
+    if (paused) { hint_el.textContent = PAUSED_HINT; return; }
     if (horde_clock.is_open()) return;   // the watch is showing its own hint
     if (state.pending_choice) hint_el.textContent = "Choose what to do.";
     else if (state.node === "home") {
@@ -442,6 +481,7 @@
         b.type = "button";
         b.textContent = c.label;
         b.addEventListener("click", () => {
+          if (paused) return;
           play_sfx("choice_click");
           choices_el.innerHTML = "";
           state.pending_choice = false;
@@ -465,9 +505,9 @@
   }
 
   function travel_to(id) {
-    if (!reachable().includes(id)) return;
+    if (paused || !reachable().includes(id)) return;
     if (state.node === "home" && !has_essentials()) { add_story(ESSENTIALS_MESSAGE, "bad"); return; }
-    state.travel = { from: state.node, to: id, start: performance.now() };
+    state.travel = { from: state.node, to: id, start: game_ms };
     play_sfx("travel_steps");
     add_days(ROAD_DAYS);
     choices_el.innerHTML = "";
@@ -501,6 +541,7 @@
 
   function restart() {
     state = new_state();
+    set_paused(false);
     horde_clock.reset();
     end_el.hidden = true;
     inventory.reset();
@@ -549,6 +590,7 @@
   });
 
   scene_canvas.addEventListener("pointermove", (e) => {
+    if (paused) { scene_canvas.style.cursor = "default"; return; }
     hover_object = object_at(to_canvas(scene_canvas, e, SCENE_W, SCENE_H));
     scene_canvas.style.cursor = hover_object ? "pointer" : "default";
     if (hover_object && !state.pending_choice) hint_el.textContent = hover_object.name;
@@ -556,6 +598,7 @@
   });
 
   scene_canvas.addEventListener("click", (e) => {
+    if (paused) return;
     const obj = object_at(to_canvas(scene_canvas, e, SCENE_W, SCENE_H));
     if (!obj) return;
     if (obj.id === "door") {
@@ -605,7 +648,18 @@
 
   // ---------- Main loop ----------
 
-  function frame(now) {
+  // Game clock: everything in the world times itself from game_ms, which only
+  // moves while the game isn't paused. Pausing then freezes travel, the watch,
+  // the horde and every animation in one place.
+  let game_ms = 0, last_real_ms = null;
+
+  function frame(real_now) {
+    if (last_real_ms === null) last_real_ms = real_now;
+    const dt = Math.min(100, real_now - last_real_ms);   // capped, so a long stall can't jump time forward
+    last_real_ms = real_now;
+    if (!paused) game_ms += dt;
+    const now = game_ms;
+
     // travel finishes
     if (state.travel && now - state.travel.start >= TRAVEL_MS) {
       const to = state.travel.to;
@@ -613,7 +667,7 @@
       arrive(to);
     }
     // the day counter and the giants ease towards the real day
-    if (state.shown_day < state.day) {
+    if (!paused && state.shown_day < state.day) {
       state.shown_day = Math.min(state.day, state.shown_day + (ROAD_DAYS / (TRAVEL_MS / 1000)) / 60);
       render_day();
     }
@@ -636,6 +690,11 @@
   window.addEventListener("resize", resize);
   horde_clock.init();
   horde_clock.set_on_close(show_hint);
+  // the pause label sits above the big watch, so they never overlap
+  const pause_label = document.createElement("div");
+  pause_label.id = "pause_label";
+  pause_label.innerHTML = "PAUSED<span>P or Space to continue</span>";
+  document.getElementById("watch_popup").prepend(pause_label);
   restart();
   resize();
   requestAnimationFrame(frame);

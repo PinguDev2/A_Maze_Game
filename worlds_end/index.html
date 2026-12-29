@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap">
-<link rel="stylesheet" href="style.css?v=202612290059">
+<link rel="stylesheet" href="style.css?v=202612290118">
 </head>
 <body>
 <header id="top_bar">
@@ -50,6 +50,7 @@
   <div id="map_frame">
     <canvas id="map"></canvas>
     <span id="paradise_label">PARADISE</span>
+    <div id="map_pause_veil"></div>
   </div>
 </section>
 
@@ -69,7 +70,7 @@
     <div id="satchel_row">
       <div><span class="label">Carrying</span> <span id="hand">Nothing</span></div>
       <div><span id="satchel">Pockets: Empty</span></div>
-      <div class="panel_buttons"><button id="open_backpack" type="button">Inventory (B)</button><button id="toggle_map" type="button" hidden>Map (M)</button></div>
+      <div class="panel_buttons"><button id="open_backpack" type="button">Inventory (B)</button><button id="toggle_map" type="button" hidden>Map (M)</button><button id="pause_button" type="button" aria-pressed="false">Pause (P)</button></div>
     </div>
   </aside>
 </main>
@@ -130,20 +131,20 @@
   <button id="intro_skip" type="button" hidden>Skip &#8250;</button>
 </div>
 
-<script src="pixel.js?v=202612290059"></script>
-<script src="items.js?v=202612290059"></script>
-<script src="world_map.js?v=202612290059"></script>
-<script src="scenes.js?v=202612290059"></script>
-<script src="monsters.js?v=202612290059"></script>
-<script src="sfx.js?v=202612290059"></script>
-<script src="horde_clock.js?v=202612290059"></script>
-<script src="music.js?v=202612290059"></script>
-<script src="map_player.js?v=202612290059"></script>
-<script src="map_fog.js?v=202612290059"></script>
-<script src="inventory.js?v=202612290059"></script>
-<script src="intro_horde.js?v=202612290059"></script>
-<script src="intro.js?v=202612290059"></script>
-<script src="debug.js?v=202612290059"></script>
-<script src="game.js?v=202612290059"></script>
+<script src="pixel.js?v=202612290118"></script>
+<script src="items.js?v=202612290118"></script>
+<script src="world_map.js?v=202612290118"></script>
+<script src="scenes.js?v=202612290118"></script>
+<script src="monsters.js?v=202612290118"></script>
+<script src="sfx.js?v=202612290118"></script>
+<script src="horde_clock.js?v=202612290118"></script>
+<script src="music.js?v=202612290118"></script>
+<script src="map_player.js?v=202612290118"></script>
+<script src="map_fog.js?v=202612290118"></script>
+<script src="inventory.js?v=202612290118"></script>
+<script src="intro_horde.js?v=202612290118"></script>
+<script src="intro.js?v=202612290118"></script>
+<script src="debug.js?v=202612290118"></script>
+<script src="game.js?v=202612290118"></script>
 </body>
 </html>

@@ -201,6 +201,9 @@ h1 {
 }
 
 #open_backpack[hidden], #toggle_map[hidden] { display: none; }
+#pause_button { padding: 2px 8px; font: 400 11px/1.2 "Silkscreen", monospace; color: var(--ink); background: var(--paper); border: 0; cursor: pointer; }
+body.paused #pause_button { outline: 2px solid var(--paper); outline-offset: 2px; }
+body.paused #choices button { opacity: 0.45; cursor: default; }
 #toggle_map { padding: 2px 8px; font: 400 11px/1.2 "Silkscreen", monospace; color: var(--ink); background: var(--paper); border: 0; cursor: pointer; }
 
 #map_wrap[hidden] { display: none; }
@@ -718,3 +721,18 @@ body.watch_open #watch_big { animation: watch_rise 0.2s steps(3) both; }
 #ending[data-result="lost"] .card { border: 0; }
 #ending[data-result="lost"] p { display: none; }
 #ending[data-result="lost"] h2 { font-size: 28px; margin-bottom: 24px; }
+
+/* ---------- Pause: the big watch comes up, frozen, with PAUSED above it ---------- */
+
+#hint { white-space: pre-line; }
+body.paused #watch_popup { display: flex; flex-direction: column; gap: 14px; pointer-events: none; }
+body.paused #watch_big { animation: none; }
+#pause_label { display: none; }
+body.paused #pause_label {
+  display: block; text-align: center;
+  font: 400 22px/1 "Silkscreen", monospace; letter-spacing: 0.12em;
+  color: var(--paper); background: var(--ink); padding: 6px 12px; border: 2px solid var(--paper);
+}
+#pause_label span { display: block; margin-top: 4px; font: 400 16px/1 "VT323", monospace; letter-spacing: 0; color: var(--dim); }
+#map_pause_veil { display: none; position: absolute; inset: 0; background: rgba(13, 13, 13, 0.55); }
+body.paused #map_pause_veil { display: block; }
