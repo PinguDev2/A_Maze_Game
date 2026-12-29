@@ -798,3 +798,17 @@ h1 { flex: none; }
   90% { opacity: 1; background-size: 1px 1px; }
   100% { opacity: 1; background: var(--ink); }
 }
+
+/* ---------- Caught in the cabin (caught_cabin.js) ---------- */
+
+#caught {
+  position: fixed; left: 0; right: 0; bottom: 0; top: 60px;   /* top set from the top bar in caught_cabin.js */
+  z-index: 45; background: var(--ink);
+  display: flex; align-items: center; justify-content: center;
+}
+#caught[hidden] { display: none; }
+#caught_canvas {
+  width: min(calc(100vw - 32px), calc((100vh - 140px) * 2));
+  aspect-ratio: 2 / 1; height: auto;
+  image-rendering: pixelated;
+}

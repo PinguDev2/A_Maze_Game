@@ -579,18 +579,22 @@
       title.textContent = "You reached Paradise";
       body.textContent = `Hour ${Math.floor(state.hours_passed)}. Behind you, the shore goes quiet.`;
     } else {
-      // placeholder until the caught cutscene exists: a black screen and a restart button
       title.textContent = "Game over";
       body.textContent = "";
     }
     restart_el.textContent = result === "won" ? "Begin again" : "Restart";
     end_el.dataset.result = result;
     horde_clock.close();
-    setTimeout(() => { end_el.hidden = false; }, result === "won" ? 600 : 1200);
+    if (result === "lost" && state.node === "home") {
+      caught_cabin.play(() => { end_el.hidden = false; });   // caught in the cabin: the roof caves in
+    } else {
+      setTimeout(() => { end_el.hidden = false; }, result === "won" ? 600 : 1200);   // other places: placeholder for now
+    }
     show_hint();
   }
 
   function restart() {
+    caught_cabin.stop();
     state = new_state();
     set_paused(false);
     horde_clock.reset(START_HOURS_LEFT);
