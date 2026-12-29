@@ -219,6 +219,10 @@ const horde_clock = (() => {
     const final = in_final_hour();
     // the hand moved this frame (travel): a fast run of ticks
     if (hours_left < last_hours - 0.0001) spin_until = t + 0.1;
+    if (hours_left > last_hours + 0.0001 && t > next_spin_tick) {   // winding back: a slower, lower click
+      next_spin_tick = t + 0.09;
+      if (is_open() || final) tick(0.5, 0.6);
+    }
     last_hours = hours_left;
     if (t < spin_until && t > next_spin_tick) {
       next_spin_tick = t + 0.045; seconds += 4;

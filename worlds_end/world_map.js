@@ -11,7 +11,8 @@
 
 const START_HOURS_LEFT = 2;          // the watch starts with 2 hours before the horde arrives
 const REAL_MS_PER_HOUR = 15 * 60 * 1000;   // 15 real minutes = 1 in-game hour
-const ROAD_HOURS = 0.5;              // every road costs a fixed 30 minutes (other ways to travel come later)
+const ROAD_HOURS_GAINED = 1;         // every road puts 1 hour between you and the horde (other ways to travel come later)
+const ROAD_TRAVEL_HOURS = 0.5;       // the journey itself takes 30 minutes of story time (the journal's "Hour")
 const ARRIVAL_GRACE_MS = 5000;       // real time doesn't count for 5 seconds after arriving, while the place loads
 
 // Items (names, sizes, journal entries) are defined in items.js.

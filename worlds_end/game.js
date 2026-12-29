@@ -9,8 +9,8 @@
   const MAP_H = 64;
   const COAST_X = 42;
   const TRAVEL_MS = 1600;         // how long the travel animation takes
-  const HORDE_START_X = 312;      // where the giants' front line starts (claws just at the edge)
-  const HORDE_END_X = 20;         // where it reaches on the last day (Paradise)
+  const HORDE_BEHIND_HOME = 30;   // at the cabin there's no node behind you: the horde measures from this far east of it
+  const HORDE_GAP = 6;            // pixels between the horde's front and your node when the watch reaches zero
   const NODE_HIT_RADIUS = 7;      // map pixels around a place that count as a click
   const TREMOR_MIN_GAP = 7;       // seconds between tremors (random extra on top)
 
@@ -147,7 +147,8 @@
     return {
       hours_left: START_HOURS_LEFT,   // what the pocket watch shows: the distance to the horde
       hours_passed: 0,           // in-game time since waking, for the journal ("Hour 3")
-      pending_hours: 0,          // time costs (roads, events) still being wound onto the watch
+      pending_hours: 0,          // time costs (events, pickups) still being wound off the watch
+      pending_gain: 0,           // time gained (roads) still being wound back onto it
       grace_until: 0,            // game time until which real time doesn't count (after arriving)
       played_ms: 0,              // real, unpaused play time (debug timer)
       place_title: "",
@@ -238,10 +239,23 @@
     }
   }
 
-  // Placeholder until the horde follows the watch: it creeps west as hours pass.
-  const HORDE_CROSSING_HOURS = 15;   // in-game hours for the front to cross the whole map
-  function horde_front(hours_passed) {
-    return HORDE_START_X - (HORDE_START_X - HORDE_END_X) * Math.min(1.2, hours_passed / HORDE_CROSSING_HOURS);
+  // The horde follows the pocket watch. It's always somewhere on the road between
+  // the node behind you and you: at the node behind you with 12 hours left, and
+  // right on your heels as the watch reaches zero.
+  function behind_x(path_index) {
+    return path_index >= 0 ? node_by_id[state.visited[path_index]].x : node_by_id.home.x + HORDE_BEHIND_HOME;
+  }
+  function horde_front(now) {
+    const me = player_position(now);
+    const last = state.visited.length - 1;
+    let behind = behind_x(last - 1);
+    if (state.travel) {
+      // while you travel, the point it measures from slides forward to the node you just left
+      behind = behind + (node_by_id[state.travel.from].x - behind) * travel_ease(now);
+    }
+    const share = state.hours_left / horde_clock.MAX_HOURS;   // 1 = far behind, 0 = caught
+    const near = me.x + HORDE_GAP;
+    return near + (behind - near) * share;
   }
 
   // ---------- Drawing the map each frame ----------
@@ -251,12 +265,17 @@
     return node_by_id[state.node].roads;
   }
 
+  // 0 at the start of a journey, 1 at the end, easing in and out
+  function travel_ease(now) {
+    const k = Math.min(1, (now - state.travel.start) / TRAVEL_MS);
+    return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  }
+
   function player_position(now) {
     const here = node_by_id[state.node];
     if (!state.travel) return { x: here.x, y: here.y };
     const a = node_by_id[state.travel.from], b = node_by_id[state.travel.to];
-    const k = Math.min(1, (now - state.travel.start) / TRAVEL_MS);
-    const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    const e = travel_ease(now);
     return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e };
   }
 
@@ -282,7 +301,7 @@
     }
 
     // the horde, behind the player
-    draw_horde(map, horde_front(state.hours_passed), t);
+    draw_horde(map, horde_front(now), t);
 
     // places
     for (const n of NODES) {
@@ -458,17 +477,22 @@
     return [hour_part, min_part].filter(Boolean).join(" ") || "0 min";
   }
 
-  // "-4 MIN", "-1 HOUR": what a time cost looks like under the pocket watch
-  function cost_label(hours) {
-    return "-" + duration_words(hours).toUpperCase().replace("HOURS", "HRS");
+  // "-4 MIN", "+1 HOUR": what a change of time looks like under the pocket watch
+  function cost_label(hours, sign = "-") {
+    return sign + duration_words(hours).toUpperCase().replace("HOURS", "HRS");
   }
 
-  // Costs like roads, events and pickups are wound onto the watch over a moment,
-  // not all at once. show_cost pops the amount up under the watch.
-  function spend_hours(h, show_cost) {
+  // Costs (events, pickups) and gains (roads) are wound onto the watch over a
+  // moment, not all at once. show pops the amount up under the watch.
+  function spend_hours(h, show) {
     if (h <= 0) return;
     state.pending_hours += h;
-    if (show_cost) horde_clock.show_cost(cost_label(h));
+    if (show) horde_clock.show_cost(cost_label(h, "-"));
+  }
+  function gain_hours(h, show) {
+    if (h <= 0) return;
+    state.pending_gain += h;
+    if (show) horde_clock.show_cost(cost_label(h, "+"));
   }
 
   function show_hint() {
@@ -481,7 +505,7 @@
         ? "Press M to open your map, then choose a road west."
         : "Click items in your cabin to grab them.";
     }
-    else hint_el.textContent = `Click a place ahead on the map to travel on. Each road takes ${duration_words(ROAD_HOURS)}.`;
+    else hint_el.textContent = `Click a place ahead on the map to travel on. Each road gains you ${duration_words(ROAD_HOURS_GAINED)}.`;
   }
 
   // ---------- Arriving somewhere ----------
@@ -536,7 +560,8 @@
     if (state.node === "home" && !has_essentials()) { add_story(ESSENTIALS_MESSAGE, "bad"); return; }
     state.travel = { from: state.node, to: id, start: game_ms };
     play_sfx("travel_steps");
-    spend_hours(ROAD_HOURS, true);
+    gain_hours(ROAD_HOURS_GAINED, true);
+    state.hours_passed += ROAD_TRAVEL_HOURS;
     choices_el.innerHTML = "";
     hint_el.textContent = "Travelling…";
   }
@@ -682,18 +707,25 @@
   // Two things wind the watch down:
   //  - real time: 15 real minutes = 1 in-game hour, but not while travelling,
   //    not for a few seconds after arriving, and not while paused;
-  //  - costs (roads, events): wound on over a moment, at the travel animation's pace.
-  const WIND_RATE = ROAD_HOURS / TRAVEL_MS;   // in-game hours per real ms while a cost is wound on
+  //  - costs (events, pickups): wound off over a moment.
+  // Roads wind time back on, finishing as the journey does.
+  const COST_RATE = 0.5 / TRAVEL_MS;               // in-game hours per real ms while a cost winds off
+  const GAIN_RATE = ROAD_HOURS_GAINED / TRAVEL_MS; // ...and while time gained winds back on
 
   function update_time(dt) {
     if (state.over || window.intro_active || dt <= 0) return;
     state.played_ms += dt;
     let spent = 0;
+    if (state.pending_gain > 0) {
+      const step = Math.min(state.pending_gain, GAIN_RATE * dt);
+      state.pending_gain -= step;
+      state.hours_left = Math.min(horde_clock.MAX_HOURS - 0.001, state.hours_left + step);   // a full turn is the most it holds
+    }
     if (state.pending_hours > 0) {
-      const step = Math.min(state.pending_hours, WIND_RATE * dt);
+      const step = Math.min(state.pending_hours, COST_RATE * dt);
       state.pending_hours -= step;
       spent += step;
-    } else if (!state.travel && game_ms >= state.grace_until) {
+    } else if (!state.travel && state.pending_gain <= 0 && game_ms >= state.grace_until) {
       spent += dt / REAL_MS_PER_HOUR;
     }
     const hour_before = Math.floor(state.hours_passed);
