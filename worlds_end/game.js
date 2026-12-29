@@ -766,6 +766,18 @@
     requestAnimationFrame(frame);
   }
 
+  // DEBUG ONLY: run out of time right now, to see the death screen wherever you are
+  document.getElementById("debug_time_zero").addEventListener("click", (e) => {
+    e.target.blur();
+    if (state.over || window.intro_active) return;
+    set_paused(false);
+    state.pending_hours = 0; state.pending_gain = 0;
+    state.hours_left = 0;
+    horde_clock.set_hours_left(0);
+    render_debug_timer();
+    end_game("lost");
+  });
+
   // DEBUG ONLY: skip ahead as if that many real minutes had passed
   document.getElementById("debug_skip").addEventListener("click", (e) => {
     const minutes = Number(e.target.dataset.minutes);
