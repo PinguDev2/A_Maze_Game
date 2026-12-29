@@ -61,8 +61,9 @@
   }
 
   document.addEventListener("keydown", (e) => {
-    if (window.intro_active || e.key.toLowerCase() !== "m" || inventory.is_open()) return;
-    set_map_open(map_wrap.hidden);
+    if (window.intro_active || inventory.is_open() || e.repeat) return;
+    if (e.key.toLowerCase() === "m") set_map_open(map_wrap.hidden);
+    else if (!state.over) horde_clock.handle_key(e);
   });
 
   // ---------- Journal arrows: jump to the start of the previous or next entry ----------
@@ -92,6 +93,7 @@
   new ResizeObserver(update_story_arrows).observe(story_el);
   new MutationObserver(() => requestAnimationFrame(update_story_arrows)).observe(story_el, { childList: true });
   const end_el = document.getElementById("ending");
+  const restart_el = document.getElementById("restart");
   const paradise_label = document.getElementById("paradise_label");
 
   map_canvas.width = MAP_W; map_canvas.height = MAP_H;
@@ -397,6 +399,7 @@
 
   function show_hint() {
     if (state.over) { hint_el.textContent = ""; return; }
+    if (horde_clock.is_open()) return;   // the watch is showing its own hint
     if (state.pending_choice) hint_el.textContent = "Choose what to do.";
     else if (state.node === "home") {
       hint_el.textContent = inventory.has("map") && map_wrap.hidden
@@ -484,17 +487,21 @@
       title.textContent = "You reached Paradise";
       body.textContent = `Day ${state.day}. Behind you, the shore goes quiet.`;
     } else {
-      title.textContent = "The ground stopped shaking";
-      body.textContent = `Day ${state.day}. They came out of the east faster than you could run. You never reached Paradise.`;
+      // placeholder until the caught cutscene exists: a black screen and a restart button
+      title.textContent = "Game over";
+      body.textContent = "";
       state.day = Math.max(state.day, DAY_LIMIT + 4);
     }
+    restart_el.textContent = result === "won" ? "Begin again" : "Restart";
     end_el.dataset.result = result;
-    setTimeout(() => { end_el.hidden = false; }, result === "won" ? 600 : 1800);
+    horde_clock.close();
+    setTimeout(() => { end_el.hidden = false; }, result === "won" ? 600 : 1200);
     show_hint();
   }
 
   function restart() {
     state = new_state();
+    horde_clock.reset();
     end_el.hidden = true;
     inventory.reset();
     set_map_open(false);
@@ -573,7 +580,7 @@
     }
   });
 
-  document.getElementById("restart").addEventListener("click", restart);
+  restart_el.addEventListener("click", restart);
 
   // ---------- Layout ----------
 
@@ -610,12 +617,25 @@
       state.shown_day = Math.min(state.day, state.shown_day + (ROAD_DAYS / (TRAVEL_MS / 1000)) / 60);
       render_day();
     }
+    // the pocket watch: its full face spans the whole time limit
+    horde_clock.set_hours_left(horde_clock.START_HOURS * (1 - state.shown_day / DAY_LIMIT));
+    horde_clock.update(now);
     draw_map(now);
     draw_scene(now);
     requestAnimationFrame(frame);
   }
 
+  // debug hook: jump the day counter forward (debug.js)
+  window.debug_skip_to_day = (day) => {
+    if (state.over || state.day >= day) return;
+    add_days(day - state.day);
+    state.shown_day = Math.max(state.shown_day, day - 2);   // skip most of the wait, keep one road's spin
+    check_time();
+  };
+
   window.addEventListener("resize", resize);
+  horde_clock.init();
+  horde_clock.set_on_close(show_hint);
   restart();
   resize();
   requestAnimationFrame(frame);

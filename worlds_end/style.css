@@ -686,3 +686,35 @@ a:focus-visible, button:focus-visible {
 }
 
 #debug_menu button.chosen::after { content: " \2713"; }
+
+/* ---------- Pocket watch (horde_clock.js) ---------- */
+
+/* the belongings text on the left, the watch in the bottom-right corner */
+#satchel_row { flex-direction: row; align-items: flex-end; gap: 10px; }
+.satchel_text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+
+#watch_corner {
+  flex: none; padding: 0; border: 0; background: none; cursor: pointer; line-height: 0;
+}
+#watch_corner:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+#watch_mini, #watch_big { display: block; image-rendering: pixelated; }
+
+/* the full watch comes up in the middle of the scene */
+#scene_wrap { position: relative; }
+#watch_popup {
+  position: absolute; inset: 0; z-index: 4;
+  display: none; align-items: center; justify-content: center;
+  background: rgba(13, 13, 13, 0.55);
+  cursor: pointer;
+}
+body.watch_open #watch_popup { display: flex; }
+body.watch_open #watch_big { animation: watch_rise 0.2s steps(3) both; }
+@keyframes watch_rise { from { transform: translateY(30px) scale(0.6); } to { transform: none; } }
+
+/* ---------- Game over (placeholder): a plain black screen ---------- */
+
+#ending { z-index: 50; }
+#ending[data-result="lost"] { background: var(--ink); }
+#ending[data-result="lost"] .card { border: 0; }
+#ending[data-result="lost"] p { display: none; }
+#ending[data-result="lost"] h2 { font-size: 28px; margin-bottom: 24px; }
