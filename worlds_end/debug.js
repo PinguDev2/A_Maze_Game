@@ -22,7 +22,7 @@
     if (action !== "pickup") set_open(false);   // stay open so pickup sounds can be compared
     if (action === "title") window.show_title_screen();
     if (action === "intro") window.replay_intro();
-    if (action === "skip_day") window.debug_skip_to_day(Number(e.target.dataset.day));
+    if (action === "watch_hours") window.debug_set_hours_left(Number(e.target.dataset.hours));
     if (action === "pickup") { choose_pickup_sound(e.target.dataset.sound); mark_chosen(); }
   });
 

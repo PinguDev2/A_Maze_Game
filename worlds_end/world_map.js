@@ -1,16 +1,18 @@
 // The escape route: nodes (places) and roads, plus each place's story.
 //
 // Map coordinates are canvas pixels on a 320 x 64 map. Home is far right (east),
-// Paradise sits out in the ocean on the far left (west). The quickest route is
-// 9 roads = 18 days; the player has 30.
+// Paradise sits out in the ocean on the far left (west).
 //
+// Time is measured on the pocket watch, in in-game hours (see horde_clock.js).
 // Events (optional) on a node:
-//   hazard  - costs `delay` days unless the player carries `avoid_with`
-//   choice  - the player picks an option; some cost days
+//   hazard  - costs `delay_hours` unless the player carries `avoid_with`
+//   choice  - the player picks an option; some cost `hours`
 //   find    - the player picks up an item
 
-const DAY_LIMIT = 30;
-const ROAD_DAYS = 2;
+const START_HOURS_LEFT = 2;          // the watch starts with 2 hours before the horde arrives
+const REAL_MS_PER_HOUR = 15 * 60 * 1000;   // 15 real minutes = 1 in-game hour
+const ROAD_HOURS = 0.5;              // every road costs a fixed 30 minutes (other ways to travel come later)
+const ARRIVAL_GRACE_MS = 5000;       // real time doesn't count for 5 seconds after arriving, while the place loads
 
 // Items (names, sizes, journal entries) are defined in items.js.
 
@@ -48,8 +50,8 @@ const NODES = [
       type: "choice",
       prompt: "He asks me to help him carry the parish records to the cellar.",
       choices: [
-        { label: "Help him (+1 day)", days: 1, result: "I work through the night. He blesses me as I go." },
-        { label: "Wish him well and leave", days: 0, result: "I leave him to his candles. The bell follows me down the road." },
+        { label: "Help him (+30 min)", hours: 0.5, result: "I work through the night. He blesses me as I go." },
+        { label: "Wish him well and leave", hours: 0, result: "I leave him to his candles. The bell follows me down the road." },
       ],
     },
     roads: ["hollow_woods"],
@@ -59,8 +61,8 @@ const NODES = [
     story: [
       "The mill race has burst its banks. The road is under knee-deep water, cold and brown.",
     ],
-    event: { type: "hazard", avoid_with: "boots", delay: 1,
-      fail: "My shoes fill with water and my feet blister. I have to stop and dry them. (+1 day)",
+    event: { type: "hazard", avoid_with: "boots", delay_hours: 0.5,
+      fail: "My shoes fill with water and my feet blister. I have to stop and dry them. (+30 min)",
       pass: "My work boots keep me dry. I wade through without stopping." },
     roads: ["hollow_woods", "wagon_ruts"],
   },
@@ -69,8 +71,8 @@ const NODES = [
     story: [
       "The toll keeper stands at the bridge with a lantern and a shotgun, the only person I have seen in days.",
     ],
-    event: { type: "hazard", avoid_with: "coins", delay: 2,
-      fail: "I have nothing to pay with. He sends me upriver to the ford. (+2 days)",
+    event: { type: "hazard", avoid_with: "coins", delay_hours: 1,
+      fail: "I have nothing to pay with. He sends me upriver to the ford. (+1 hour)",
       pass: "I pay him from the coin purse. He lifts the bar without a word." },
     roads: ["wagon_ruts"],
   },
@@ -80,8 +82,8 @@ const NODES = [
     story: [
       "The pines grow so close that noon looks like dusk. Birds have gone silent. Somewhere far behind, something very large takes a step.",
     ],
-    event: { type: "hazard", avoid_with: "lantern", delay: 1,
-      fail: "Night falls and I lose the path in the dark. I wait for morning. (+1 day)",
+    event: { type: "hazard", avoid_with: "lantern", delay_hours: 0.5,
+      fail: "Night falls and I lose the path in the dark. I wait until my eyes adjust. (+30 min)",
       pass: "My lantern keeps the path in sight all through the night." },
     roads: ["fairhaven", "quarry"],
   },
@@ -104,9 +106,9 @@ const NODES = [
       type: "choice",
       prompt: "She is hungry.",
       choices: [
-        { label: "Share my bread", needs: "bread", days: 0, result: "She eats it all. I point her west and she runs ahead of me." },
-        { label: "Search for her family (+2 days)", days: 2, result: "I find her mother's cart broken in a ditch. Together they go west." },
-        { label: "Leave her", days: 0, result: "I walk on. I do not look back." },
+        { label: "Share my bread", needs: "bread", hours: 0, result: "She eats it all. I point her west and she runs ahead of me." },
+        { label: "Search for her family (+1 hour)", hours: 1, result: "I find her mother's cart broken in a ditch. Together they go west." },
+        { label: "Leave her", hours: 0, result: "I walk on. I do not look back." },
       ],
     },
     roads: ["railway_cut"],
@@ -116,8 +118,8 @@ const NODES = [
     story: [
       "The tremors have split the quarry wall. Boulders have slid across the only path down.",
     ],
-    event: { type: "hazard", avoid_with: "rope", delay: 2,
-      fail: "I find a long way round the rim. (+2 days)",
+    event: { type: "hazard", avoid_with: "rope", delay_hours: 1,
+      fail: "I find a long way round the rim. (+1 hour)",
       pass: "I tie off my rope and climb down the rockfall." },
     roads: ["railway_cut", "shepherds_hut"],
   },
@@ -146,8 +148,8 @@ const NODES = [
       type: "choice",
       prompt: "He offers me a bed for the night.",
       choices: [
-        { label: "Rest here (+1 day)", days: 1, result: "I sleep properly for the first time since home. In the night the ground shakes and he does not wake." },
-        { label: "Keep walking", days: 0, result: "I thank him and walk on through the dark." },
+        { label: "Rest here (+30 min)", hours: 0.5, result: "I sleep properly for the first time since home. In the night the ground shakes and he does not wake." },
+        { label: "Keep walking", hours: 0, result: "I thank him and walk on through the dark." },
       ],
     },
     roads: ["marsh_path", "fort_kessler"],
@@ -165,8 +167,8 @@ const NODES = [
     story: [
       "The causeway across the marsh has sunk in places. Black water creeps over the stones.",
     ],
-    event: { type: "hazard", avoid_with: "boots", delay: 1,
-      fail: "I slip into the mud up to my waist and lose most of a day climbing out. (+1 day)",
+    event: { type: "hazard", avoid_with: "boots", delay_hours: 0.5,
+      fail: "I slip into the mud up to my waist and lose precious time climbing out. (+30 min)",
       pass: "My boots grip the wet stones. I cross without trouble." },
     roads: ["fishing_hamlet", "cliff_steps"],
   },

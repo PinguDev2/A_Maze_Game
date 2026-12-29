@@ -8,12 +8,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap">
-<link rel="stylesheet" href="style.css?v=202612290131">
+<link rel="stylesheet" href="style.css?v=202612290144">
 </head>
 <body>
 <header id="top_bar">
   <a id="back" href="../index.html">&#8592; Back</a>
   <h1>World&#8217;s End</h1>
+  <div id="debug_timer" title="Debug only: removed before release"></div>
   <button id="mute" type="button" aria-label="Mute music" aria-pressed="false">
     <svg viewBox="0 0 16 16" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true">
       <path class="speaker" d="M2 6h3l4-4h1v12h-1l-4-4h-3z"/>
@@ -34,8 +35,9 @@
     <div id="debug_menu" hidden>
       <button type="button" data-action="title">Return to main menu</button>
       <button type="button" data-action="intro">Replay intro cutscene</button>
-      <button type="button" data-action="skip_day" data-day="28">Pocket watch: skip to the last hour</button>
-      <button type="button" data-action="skip_day" data-day="30">Pocket watch: run out of time</button>
+      <button type="button" data-action="watch_hours" data-hours="0.98">Pocket watch: skip to the last hour</button>
+      <button type="button" data-action="watch_hours" data-hours="0.08">Pocket watch: skip to the last minute</button>
+      <button type="button" data-action="watch_hours" data-hours="0">Pocket watch: run out of time</button>
       <p class="debug_heading">Item pickup sound (try until reload; default 4)</p>
       <button type="button" data-action="pickup" data-sound="pickup_1">Pickup sound 1: Satchel rustle</button>
       <button type="button" data-action="pickup" data-sound="pickup_2">Pickup sound 2: Wooden knock</button>
@@ -43,7 +45,6 @@
       <button type="button" data-action="pickup" data-sound="pickup_4">Pickup sound 4: 1-bit blip (default)</button>
     </div>
   </div>
-  <div id="day" aria-live="polite">Day 0 of ??</div>
 </header>
 
 <section id="map_wrap" hidden aria-label="Map">
@@ -134,20 +135,20 @@
   <button id="intro_skip" type="button" hidden>Skip &#8250;</button>
 </div>
 
-<script src="pixel.js?v=202612290131"></script>
-<script src="items.js?v=202612290131"></script>
-<script src="world_map.js?v=202612290131"></script>
-<script src="scenes.js?v=202612290131"></script>
-<script src="monsters.js?v=202612290131"></script>
-<script src="sfx.js?v=202612290131"></script>
-<script src="horde_clock.js?v=202612290131"></script>
-<script src="music.js?v=202612290131"></script>
-<script src="map_player.js?v=202612290131"></script>
-<script src="map_fog.js?v=202612290131"></script>
-<script src="inventory.js?v=202612290131"></script>
-<script src="intro_horde.js?v=202612290131"></script>
-<script src="intro.js?v=202612290131"></script>
-<script src="debug.js?v=202612290131"></script>
-<script src="game.js?v=202612290131"></script>
+<script src="pixel.js?v=202612290144"></script>
+<script src="items.js?v=202612290144"></script>
+<script src="world_map.js?v=202612290144"></script>
+<script src="scenes.js?v=202612290144"></script>
+<script src="monsters.js?v=202612290144"></script>
+<script src="sfx.js?v=202612290144"></script>
+<script src="horde_clock.js?v=202612290144"></script>
+<script src="music.js?v=202612290144"></script>
+<script src="map_player.js?v=202612290144"></script>
+<script src="map_fog.js?v=202612290144"></script>
+<script src="inventory.js?v=202612290144"></script>
+<script src="intro_horde.js?v=202612290144"></script>
+<script src="intro.js?v=202612290144"></script>
+<script src="debug.js?v=202612290144"></script>
+<script src="game.js?v=202612290144"></script>
 </body>
 </html>

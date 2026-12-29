@@ -754,3 +754,16 @@ body.paused #map_pause_veil { display: block; }
 .belongings [hidden] { display: none; }
 #satchel_row .belongings .label { margin-right: 0; }
 #hand, #backpack_count, #satchel { font: inherit; min-width: 0; overflow-wrap: anywhere; }
+
+/* ---------- DEBUG ONLY: the real-time timer in the top bar ---------- */
+
+h1 { flex: none; }
+#debug_timer {
+  flex: 1; text-align: center; white-space: pre;
+  font: 400 12px/1 "Silkscreen", monospace; color: #e8c547;
+}
+#debug_timer:empty { visibility: hidden; }
+@media (max-width: 800px) {
+  #top_bar { flex-wrap: wrap; }
+  #debug_timer { order: 10; flex-basis: 100%; font-size: 10px; }
+}

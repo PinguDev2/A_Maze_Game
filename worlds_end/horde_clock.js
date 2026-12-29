@@ -8,7 +8,7 @@
 // horde_clock.update() to draw. This file only draws, ticks and handles hovering.
 
 const horde_clock = (() => {
-  const START_HOURS = 11;           // full time: the hand starts at I and is caught at XII
+  const MAX_HOURS = 12;             // a full turn of the hand: the most time the watch can hold
   const BIG_W = 88, BIG_H = 104, BIG_SCALE = 3;
   const MINI_W = 30, MINI_H = 34, MINI_SCALE = 2;
   const FINAL_HOUR = 1;             // below this the small watch ticks aggressively
@@ -21,7 +21,7 @@ const horde_clock = (() => {
   };
   const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 
-  let hours_left = START_HOURS, last_hours = START_HOURS;
+  let hours_left = MAX_HOURS, last_hours = MAX_HOURS;
   let seconds = 0, next_tick = 0, next_spin_tick = 0, spin_until = 0;
   let hovering = false, pinned = false;
   let corner, mini, big, popup, mini_g, big_g;
@@ -210,7 +210,7 @@ const horde_clock = (() => {
     return false;
   }
 
-  function set_hours_left(h) { hours_left = Math.max(0, Math.min(START_HOURS, h)); }
+  function set_hours_left(h) { hours_left = Math.max(0, Math.min(MAX_HOURS - 0.001, h)); }
 
   let last_t = 0;
   function update(now) {
@@ -236,8 +236,8 @@ const horde_clock = (() => {
     if (is_open()) draw_big(big_g, t);
   }
 
-  function reset() {
-    hours_left = last_hours = START_HOURS; seconds = 0; pinned = false; hovering = false;
+  function reset(start_hours = MAX_HOURS - 0.001) {
+    hours_left = last_hours = start_hours; seconds = 0; pinned = false; hovering = false;
     document.body.classList.remove("watch_open");
   }
 
@@ -245,5 +245,5 @@ const horde_clock = (() => {
 
   function close() { pinned = false; hovering = false; refresh_open(); }
 
-  return { START_HOURS, draw_big_now: () => draw_big(big_g, last_t), init, handle_key, set_hours_left, update, reset, close, set_on_close, is_open };
+  return { MAX_HOURS, draw_big_now: () => draw_big(big_g, last_t), init, handle_key, set_hours_left, update, reset, close, set_on_close, is_open };
 })();

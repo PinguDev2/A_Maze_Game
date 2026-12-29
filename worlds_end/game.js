@@ -1,8 +1,8 @@
 // World's End: flee west across the map before the giants arrive.
 //
-// Top: the map. Click a connected place to travel there (each road takes days).
+// Top: the map. Click a connected place to travel there (each road costs time).
 // Bottom: the scene for the place you're in, with its story.
-// Reach Paradise within DAY_LIMIT days. You can never go back.
+// Reach Paradise before the pocket watch runs out. You can never go back.
 
 (() => {
   const MAP_W = 320;
@@ -18,7 +18,7 @@
   const map = map_canvas.getContext("2d");
   const scene_canvas = document.getElementById("scene");
   const scene = scene_canvas.getContext("2d");
-  const day_el = document.getElementById("day");
+  const debug_timer_el = document.getElementById("debug_timer");
   const place_el = document.getElementById("place_name");
   const story_el = document.getElementById("story");
   const choices_el = document.getElementById("choices");
@@ -145,8 +145,12 @@
 
   function new_state() {
     return {
-      day: 0,
-      shown_day: 0,              // animates towards day, for the horde and the counter
+      hours_left: START_HOURS_LEFT,   // what the pocket watch shows: the distance to the horde
+      hours_passed: 0,           // in-game time since waking, for the journal ("Hour 3")
+      pending_hours: 0,          // time costs (roads, events) still being wound onto the watch
+      grace_until: 0,            // game time until which real time doesn't count (after arriving)
+      played_ms: 0,              // real, unpaused play time (debug timer)
+      place_title: "",
       node: "home",
       visited: ["home"],
       removed: [],               // home objects taken
@@ -155,7 +159,6 @@
       travel: null,              // { from, to, start }
       pending_choice: false,     // waiting for the player to choose
       over: null,                // "won" | "lost"
-      final_day: null,           // the day the game ended
     };
   }
 
@@ -235,8 +238,10 @@
     }
   }
 
-  function horde_front(day) {
-    return HORDE_START_X - (HORDE_START_X - HORDE_END_X) * Math.min(1.2, day / DAY_LIMIT);
+  // Placeholder until the horde follows the watch: it creeps west as hours pass.
+  const HORDE_CROSSING_HOURS = 15;   // in-game hours for the front to cross the whole map
+  function horde_front(hours_passed) {
+    return HORDE_START_X - (HORDE_START_X - HORDE_END_X) * Math.min(1.2, hours_passed / HORDE_CROSSING_HOURS);
   }
 
   // ---------- Drawing the map each frame ----------
@@ -277,7 +282,7 @@
     }
 
     // the horde, behind the player
-    draw_horde(map, horde_front(state.shown_day), t);
+    draw_horde(map, horde_front(state.hours_passed), t);
 
     // places
     for (const n of NODES) {
@@ -357,10 +362,14 @@
 
   // ---------- Story panel ----------
 
-  // Each place is a journal entry, dated in its header: "Your cabin - Day 0".
-  // The story text itself never mentions the day.
+  // Each place is a journal entry, timed in its header: "Your cabin - Hour 0".
+  // The hour counts up live while you're there.
+  function render_place_title() {
+    place_el.textContent = `${state.place_title} - Hour ${Math.floor(state.hours_passed)}`;
+  }
   function set_story(title, paragraphs) {
-    place_el.textContent = `${title} - Day ${state.day}`;
+    state.place_title = title;
+    render_place_title();
     story_el.innerHTML = "";
     story_el.style.paddingBottom = "0px";
     story_el.scrollTop = 0;
@@ -414,10 +423,13 @@
     map_button.hidden = !inventory.has("map");
   }
 
-  function render_day() {
-    const shown = state.final_day != null ? Math.min(state.final_day, Math.floor(state.shown_day)) : Math.floor(state.shown_day);
-    // The player is never told the day limit, only how long they have been walking.
-    day_el.textContent = `Day ${shown} of ??`;
+  // DEBUG ONLY: real play time and the time left on the watch, in real minutes.
+  function mm_ss(ms) {
+    const total = Math.max(0, Math.round(ms / 1000));
+    return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+  }
+  function render_debug_timer() {
+    debug_timer_el.textContent = `DEBUG  played ${mm_ss(state.played_ms)}  ·  watch ${mm_ss(state.hours_left * REAL_MS_PER_HOUR)} left`;
   }
 
   // Picks an item up and writes its journal entry. Returns false if there's no room.
@@ -433,8 +445,9 @@
     return true;
   }
 
-  function add_days(n) {
-    if (n > 0) state.day += n;
+  // Costs like roads and events are wound onto the watch over a moment, not all at once.
+  function spend_hours(h) {
+    if (h > 0) state.pending_hours += h;
   }
 
   function show_hint() {
@@ -447,7 +460,7 @@
         ? "Press M to open your map, then choose a road west."
         : "Click items in your cabin to grab them.";
     }
-    else hint_el.textContent = "Click a place ahead on the map to travel on. Each road takes 2 days.";
+    else hint_el.textContent = "Click a place ahead on the map to travel on. Each road takes 30 minutes.";
   }
 
   // ---------- Arriving somewhere ----------
@@ -460,15 +473,13 @@
     choices_el.innerHTML = "";
     set_story(node.name, node.story);
 
-    if (id === "paradise") {
-      if (state.day <= DAY_LIMIT) return end_game("won");
-    }
-    if (state.day >= DAY_LIMIT) return end_game("lost");
+    state.grace_until = game_ms + ARRIVAL_GRACE_MS;   // give the place a moment to load before real time counts
+    if (id === "paradise") return end_game("won");
 
     const ev = node.event;
     if (ev && ev.type === "hazard") {
       if (inventory.has(ev.avoid_with)) add_story(ev.pass, "good");
-      else { add_story(ev.fail, "bad"); add_days(ev.delay); }
+      else { add_story(ev.fail, "bad"); spend_hours(ev.delay_hours); }
     }
     if (ev && ev.type === "find") {
       add_story(ev.text, "good");
@@ -487,23 +498,16 @@
           play_sfx("choice_click");
           choices_el.innerHTML = "";
           state.pending_choice = false;
-          add_story(c.result, c.days ? "bad" : "good");
+          add_story(c.result, c.hours ? "bad" : "good");
           if (c.needs) inventory.remove(c.needs);
           render_satchel();
-          add_days(c.days);
-          check_time();
+          spend_hours(c.hours);
           show_hint();
         });
         choices_el.appendChild(b);
       });
     }
-    check_time();
     show_hint();
-  }
-
-  function check_time() {
-    if (state.over) return;
-    if (state.day >= DAY_LIMIT && state.node !== "paradise") end_game("lost");
   }
 
   function travel_to(id) {
@@ -511,7 +515,7 @@
     if (state.node === "home" && !has_essentials()) { add_story(ESSENTIALS_MESSAGE, "bad"); return; }
     state.travel = { from: state.node, to: id, start: game_ms };
     play_sfx("travel_steps");
-    add_days(ROAD_DAYS);
+    spend_hours(ROAD_HOURS);
     choices_el.innerHTML = "";
     hint_el.textContent = "Travelling…";
   }
@@ -520,19 +524,18 @@
 
   function end_game(result) {
     state.over = result;
-    state.final_day = state.day;
+    state.travel = null;
     state.pending_choice = false;
     choices_el.innerHTML = "";
     const title = end_el.querySelector("h2");
     const body = end_el.querySelector("p");
     if (result === "won") {
       title.textContent = "You reached Paradise";
-      body.textContent = `Day ${state.day}. Behind you, the shore goes quiet.`;
+      body.textContent = `Hour ${Math.floor(state.hours_passed)}. Behind you, the shore goes quiet.`;
     } else {
       // placeholder until the caught cutscene exists: a black screen and a restart button
       title.textContent = "Game over";
       body.textContent = "";
-      state.day = Math.max(state.day, DAY_LIMIT + 4);
     }
     restart_el.textContent = result === "won" ? "Begin again" : "Restart";
     end_el.dataset.result = result;
@@ -544,7 +547,7 @@
   function restart() {
     state = new_state();
     set_paused(false);
-    horde_clock.reset();
+    horde_clock.reset(START_HOURS_LEFT);
     end_el.hidden = true;
     inventory.reset();
     set_map_open(false);
@@ -555,7 +558,7 @@
     ]);
     choices_el.innerHTML = "";
     render_satchel();
-    render_day();
+    render_debug_timer();
     show_hint();
   }
 
@@ -650,6 +653,32 @@
 
   // ---------- Main loop ----------
 
+  // ---------- Time ----------
+  // Two things wind the watch down:
+  //  - real time: 15 real minutes = 1 in-game hour, but not while travelling,
+  //    not for a few seconds after arriving, and not while paused;
+  //  - costs (roads, events): wound on over a moment, at the travel animation's pace.
+  const WIND_RATE = ROAD_HOURS / TRAVEL_MS;   // in-game hours per real ms while a cost is wound on
+
+  function update_time(dt) {
+    if (state.over || window.intro_active || dt <= 0) return;
+    state.played_ms += dt;
+    let spent = 0;
+    if (state.pending_hours > 0) {
+      const step = Math.min(state.pending_hours, WIND_RATE * dt);
+      state.pending_hours -= step;
+      spent += step;
+    } else if (!state.travel && game_ms >= state.grace_until) {
+      spent += dt / REAL_MS_PER_HOUR;
+    }
+    const hour_before = Math.floor(state.hours_passed);
+    state.hours_left = Math.max(0, state.hours_left - spent);
+    state.hours_passed += spent;
+    if (Math.floor(state.hours_passed) !== hour_before) render_place_title();
+    render_debug_timer();
+    if (state.hours_left <= 0) end_game("lost");
+  }
+
   // Game clock: everything in the world times itself from game_ms, which only
   // moves while the game isn't paused. Pausing then freezes travel, the watch,
   // the horde and every animation in one place.
@@ -668,25 +697,18 @@
       state.travel = null;
       arrive(to);
     }
-    // the day counter and the giants ease towards the real day
-    if (!paused && state.shown_day < state.day) {
-      state.shown_day = Math.min(state.day, state.shown_day + (ROAD_DAYS / (TRAVEL_MS / 1000)) / 60);
-      render_day();
-    }
-    // the pocket watch: its full face spans the whole time limit
-    horde_clock.set_hours_left(horde_clock.START_HOURS * (1 - state.shown_day / DAY_LIMIT));
+    update_time(paused ? 0 : dt);
+    horde_clock.set_hours_left(state.hours_left);
     horde_clock.update(now);
     draw_map(now);
     draw_scene(now);
     requestAnimationFrame(frame);
   }
 
-  // debug hook: jump the day counter forward (debug.js)
-  window.debug_skip_to_day = (day) => {
-    if (state.over || state.day >= day) return;
-    add_days(day - state.day);
-    state.shown_day = Math.max(state.shown_day, day - 2);   // skip most of the wait, keep one road's spin
-    check_time();
+  // debug hook: wind the watch down to a given number of hours left (debug.js)
+  window.debug_set_hours_left = (hours) => {
+    if (state.over || state.hours_left - state.pending_hours <= hours) return;
+    spend_hours(state.hours_left - state.pending_hours - hours);
   };
 
   window.addEventListener("resize", resize);
