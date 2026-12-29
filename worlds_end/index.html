@@ -8,13 +8,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap">
-<link rel="stylesheet" href="style.css?v=202612290144">
+<link rel="stylesheet" href="style.css?v=202612290150">
 </head>
 <body>
 <header id="top_bar">
   <a id="back" href="../index.html">&#8592; Back</a>
   <h1>World&#8217;s End</h1>
-  <div id="debug_timer" title="Debug only: removed before release"></div>
+  <div id="debug_timer_wrap" title="Debug only: removed before release">
+    <div id="debug_timer"></div>
+    <div id="debug_skip">
+      <button type="button" data-minutes="1">+1 min</button>
+      <button type="button" data-minutes="5">+5 min</button>
+      <button type="button" data-minutes="15">+15 min</button>
+    </div>
+  </div>
   <button id="mute" type="button" aria-label="Mute music" aria-pressed="false">
     <svg viewBox="0 0 16 16" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true">
       <path class="speaker" d="M2 6h3l4-4h1v12h-1l-4-4h-3z"/>
@@ -135,20 +142,20 @@
   <button id="intro_skip" type="button" hidden>Skip &#8250;</button>
 </div>
 
-<script src="pixel.js?v=202612290144"></script>
-<script src="items.js?v=202612290144"></script>
-<script src="world_map.js?v=202612290144"></script>
-<script src="scenes.js?v=202612290144"></script>
-<script src="monsters.js?v=202612290144"></script>
-<script src="sfx.js?v=202612290144"></script>
-<script src="horde_clock.js?v=202612290144"></script>
-<script src="music.js?v=202612290144"></script>
-<script src="map_player.js?v=202612290144"></script>
-<script src="map_fog.js?v=202612290144"></script>
-<script src="inventory.js?v=202612290144"></script>
-<script src="intro_horde.js?v=202612290144"></script>
-<script src="intro.js?v=202612290144"></script>
-<script src="debug.js?v=202612290144"></script>
-<script src="game.js?v=202612290144"></script>
+<script src="pixel.js?v=202612290150"></script>
+<script src="items.js?v=202612290150"></script>
+<script src="world_map.js?v=202612290150"></script>
+<script src="scenes.js?v=202612290150"></script>
+<script src="monsters.js?v=202612290150"></script>
+<script src="sfx.js?v=202612290150"></script>
+<script src="horde_clock.js?v=202612290150"></script>
+<script src="music.js?v=202612290150"></script>
+<script src="map_player.js?v=202612290150"></script>
+<script src="map_fog.js?v=202612290150"></script>
+<script src="inventory.js?v=202612290150"></script>
+<script src="intro_horde.js?v=202612290150"></script>
+<script src="intro.js?v=202612290150"></script>
+<script src="debug.js?v=202612290150"></script>
+<script src="game.js?v=202612290150"></script>
 </body>
 </html>

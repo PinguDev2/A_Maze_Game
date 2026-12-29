@@ -705,6 +705,15 @@
     requestAnimationFrame(frame);
   }
 
+  // DEBUG ONLY: skip ahead as if that many real minutes had passed
+  document.getElementById("debug_skip").addEventListener("click", (e) => {
+    const minutes = Number(e.target.dataset.minutes);
+    if (!minutes || state.over || window.intro_active) return;
+    e.target.blur();   // so Space still pauses rather than pressing the button again
+    state.played_ms += minutes * 60 * 1000;
+    spend_hours((minutes * 60 * 1000) / REAL_MS_PER_HOUR);
+  });
+
   // debug hook: wind the watch down to a given number of hours left (debug.js)
   window.debug_set_hours_left = (hours) => {
     if (state.over || state.hours_left - state.pending_hours <= hours) return;

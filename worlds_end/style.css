@@ -758,12 +758,20 @@ body.paused #map_pause_veil { display: block; }
 /* ---------- DEBUG ONLY: the real-time timer in the top bar ---------- */
 
 h1 { flex: none; }
+#debug_timer_wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 #debug_timer {
-  flex: 1; text-align: center; white-space: pre;
+  text-align: center; white-space: pre;
   font: 400 12px/1 "Silkscreen", monospace; color: #e8c547;
 }
+#debug_skip { display: flex; gap: 6px; }
+#debug_skip button {
+  font: 400 10px/1 "Silkscreen", monospace; color: #e8c547; background: none;
+  border: 1px dashed #e8c547; padding: 3px 6px; cursor: pointer;
+}
+#debug_skip button:hover { background: #e8c547; color: var(--ink); }
 #debug_timer:empty { visibility: hidden; }
 @media (max-width: 800px) {
   #top_bar { flex-wrap: wrap; }
-  #debug_timer { order: 10; flex-basis: 100%; font-size: 10px; }
+  #debug_timer_wrap { order: 10; flex-basis: 100%; }
+  #debug_timer { font-size: 10px; }
 }
