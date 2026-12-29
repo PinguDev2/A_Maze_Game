@@ -736,3 +736,13 @@ body.paused #pause_label {
 #pause_label span { display: block; margin-top: 4px; font: 400 16px/1 "VT323", monospace; letter-spacing: 0; color: var(--dim); }
 #map_pause_veil { display: none; position: absolute; inset: 0; background: rgba(13, 13, 13, 0.55); }
 body.paused #map_pause_veil { display: block; }
+
+/* ---------- Belongings: labels in one column, values lined up in the next ---------- */
+
+.belongings {
+  display: grid; grid-template-columns: max-content 1fr;
+  column-gap: 10px; row-gap: 3px; align-items: baseline;
+}
+.belongings [hidden] { display: none; }
+#satchel_row .belongings .label { margin-right: 0; }
+#hand, #backpack_count, #satchel { font: inherit; min-width: 0; overflow-wrap: anywhere; }

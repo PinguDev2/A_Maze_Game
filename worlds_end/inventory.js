@@ -139,9 +139,12 @@ const inventory = (() => {
   function summary() {
     const hand = carrying ? ITEM_DEFS[carrying].name : "Nothing";
     const names = (c) => c.items.map((e) => ITEM_DEFS[e.id].name).join(", ") || "Empty";
-    if (!has_backpack) return { hand, rest: `Pockets: ${names(pockets)}` };
-    const n = pack.items.length;
-    return { hand, rest: `Backpack: ${n} item${n === 1 ? "" : "s"} · Pockets: ${names(pockets)}` };
+    const n = pack ? pack.items.length : 0;
+    return {
+      hand,
+      backpack: has_backpack ? `${n} item${n === 1 ? "" : "s"}` : null,   // null: no backpack yet
+      pockets: names(pockets),
+    };
   }
 
   function changed() { render(); on_change(); }

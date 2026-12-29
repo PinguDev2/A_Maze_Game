@@ -408,7 +408,9 @@
   function render_satchel() {
     const s = inventory.summary();
     hand_el.textContent = s.hand;
-    satchel_el.textContent = s.rest;
+    satchel_el.textContent = s.pockets;
+    document.getElementById("backpack_count").textContent = s.backpack || "";
+    document.querySelectorAll(".backpack_line").forEach((el) => { el.hidden = !s.backpack; });
     map_button.hidden = !inventory.has("map");
   }
 
@@ -693,7 +695,7 @@
   // the pause label sits above the big watch, so they never overlap
   const pause_label = document.createElement("div");
   pause_label.id = "pause_label";
-  pause_label.innerHTML = "PAUSED<span>P or Space to continue</span>";
+  pause_label.innerHTML = "PAUSED<span>The horde awaits.</span>";
   document.getElementById("watch_popup").prepend(pause_label);
   restart();
   resize();
