@@ -10,7 +10,7 @@
   const COAST_X = 42;
   const TRAVEL_MS = 1600;         // how long the travel animation takes
   const HORDE_BEHIND_HOME = 30;   // at the cabin there's no node behind you: the horde measures from this far east of it
-  const HORDE_GAP = 6;            // pixels between the horde's front and your node when the watch reaches zero
+  const HORDE_GAP = 0;            // pixels between the horde's front and your node when the watch reaches zero
   const NODE_HIT_RADIUS = 7;      // map pixels around a place that count as a click
   const TREMOR_MIN_GAP = 7;       // seconds between tremors (random extra on top)
 
