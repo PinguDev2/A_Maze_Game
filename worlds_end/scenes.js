@@ -155,6 +155,21 @@ const HOME_OBJECTS = [
     },
   },
   {
+    id: "canteen", name: "Water canteen", box: [137, 58, 14, 14], removable: true, item: "canteen",
+    draw(ctx) {
+      line(ctx, 139, 62, 142, 58, PAPER);              // strap
+      line(ctx, 149, 62, 146, 58, PAPER);
+      rect(ctx, 143, 58, 2, 2, PAPER);                 // cork
+      rect(ctx, 142, 60, 4, 1, PAPER);
+      rect(ctx, 141, 61, 6, 1, PAPER);                 // round tin body
+      rect(ctx, 140, 62, 8, 1, PAPER);
+      rect(ctx, 139, 63, 10, 7, PAPER);
+      rect(ctx, 140, 70, 8, 1, PAPER);
+      dither(ctx, 140, 63, 8, 7, 2, INK);
+      rect(ctx, 139, 66, 10, 1, INK);                  // seam
+    },
+  },
+  {
     id: "bread", name: "Loaf of bread", box: [153, 64, 15, 8], removable: true, item: "bread",
     draw(ctx) {
       rect(ctx, 156, 65, 9, 1, PAPER);

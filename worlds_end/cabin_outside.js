@@ -18,6 +18,7 @@ const cabin_outside = (() => {
   // things you can hover and click
   const OBJECTS = [
     { id: "signpost", name: "Signpost", box: [102, 82, 26, 24] },
+    { id: "well", name: "Well", box: [176, 40, 64, 70] },
     { id: "gate", name: "Gate", box: [52, 58, 36, 22], travel: "up", arrow_at: [70, 56] },
     { id: "back", name: "Back to the cabin", box: [44, 108, 64, 20], travel: "down", arrow_at: [76, 116] },
   ];
@@ -164,6 +165,58 @@ const cabin_outside = (() => {
     rect(g, x - 12, base - 17, 1, 1, INK);
   }
 
+  // the well: round stone ring, two posts, a shingle roof, and a bucket on the crank
+  const WELL_X = 208, WELL_BASE = 106;
+  function well(g, t) {
+    const cx = WELL_X, base = WELL_BASE;
+    const post = (x, y0, y1) => { rect(g, x - 1, y0, 4, y1 - y0, INK); rect(g, x, y0 + 1, 2, y1 - y0 - 1, PAPER); };
+    post(cx - 15, 54, base - 14); post(cx + 14, 54, base - 14);
+    rect(g, cx - 16, 64, 33, 3, INK); rect(g, cx - 15, 65, 31, 1, PAPER);   // crank axle
+    const a = Math.sin(t * 0.8) * 0.3;
+    rect(g, cx + 18, 63, 3, 5, INK); rect(g, cx + 19, 64, 1, 3, PAPER); rect(g, cx + 19, 64 + Math.round(a * 4), 4, 1, PAPER);
+    const sway = Math.round(Math.sin(t * 1.7));   // the bucket sways in the wind
+    line(g, cx, 66, cx + sway, 74, PAPER);
+    const bx = cx + sway, by = 75;
+    rect(g, bx - 4, by, 9, 7, INK); rect(g, bx - 3, by + 1, 7, 5, PAPER); rect(g, bx - 3, by + 2, 7, 1, INK);
+    rect(g, bx - 2, by - 2, 5, 1, PAPER); rect(g, bx - 3, by - 1, 1, 1, PAPER); rect(g, bx + 3, by - 1, 1, 1, PAPER);
+    for (let r = 0; r < 14; r++) {   // shingle roof
+      const y = 40 + r, half = 4 + r * 2;
+      rect(g, cx - half, y, half * 2 + 1, 1, INK);
+      if (r > 0) { rect(g, cx - half + 1, y, half * 2 - 1, 1, PAPER); if (r % 3 === 0) rect(g, cx - half + 1, y, half * 2 - 1, 1, INK); }
+      for (let i = -half + 2 + (r % 3 === 1 ? 3 : 0); i < half - 1; i += 6) if (r % 3) rect(g, cx + i, y, 1, 1, INK);
+    }
+    rect(g, cx - 32, 54, 65, 2, INK); rect(g, cx - 31, 54, 63, 1, PAPER);
+    stone_ring(g, cx, base - 14, base - 4, 17, 4);
+  }
+  function stone_ring(g, cx, top, bottom, rx, ry) {
+    for (let y = top; y <= bottom; y++) rect(g, cx - rx, y, rx * 2 + 1, 1, PAPER);
+    for (let i = -rx; i <= rx; i++) {
+      const d = Math.round(ry * Math.sqrt(1 - (i / rx) ** 2));
+      rect(g, cx + i, bottom, 1, d + 1, PAPER);
+      rect(g, cx + i, bottom + d + 1, 1, 1, INK);
+    }
+    const rows = Math.floor((bottom - top) / 4);   // brick courses curving round the ring
+    for (let r = 0; r <= rows; r++) {
+      const y = top + 3 + r * 4;
+      for (let i = -rx; i <= rx; i++) {
+        const sag = Math.round(ry * 0.6 * Math.sqrt(1 - (i / rx) ** 2));
+        if (y + sag <= bottom + ry) rect(g, cx + i, y + sag, 1, 1, INK);
+      }
+      for (let k = -rx + ((r % 2) ? 4 : 0); k < rx; k += 8) {
+        const sag = Math.round(ry * 0.6 * Math.sqrt(1 - (k / rx) ** 2));
+        rect(g, cx + k, y + sag - 3, 1, 3, INK);
+      }
+    }
+    for (let y = top; y <= bottom + ry; y++) for (let i = Math.floor(rx * 0.55); i <= rx; i++) if ((i + y) % 2 === 0) rect(g, cx + i, y, 1, 1, INK);
+    rect(g, cx - rx - 1, top, 1, bottom - top + 1, INK); rect(g, cx + rx + 1, top, 1, bottom - top + 1, INK);
+    for (let j = -ry; j <= ry; j++) {   // pale rim, dark hole
+      const w = Math.round(rx * Math.sqrt(1 - (j / ry) ** 2));
+      rect(g, cx - w, top + j, w * 2 + 1, 1, PAPER);
+      const hw = Math.round((rx - 3) * Math.sqrt(Math.max(0, 1 - (j / (ry - 1)) ** 2)));
+      if (Math.abs(j) < ry - 1) rect(g, cx - hw, top + j, hw * 2 + 1, 1, INK);
+    }
+  }
+
   function leaves(g, t) {
     for (let i = 0; i < 14; i++) {
       const x = (t * 60 + i * 37) % (W + 20) - 10, y = 50 + ((i * 23) % 70) + Math.sin(t * 3 + i) * 4;
@@ -197,6 +250,7 @@ const cabin_outside = (() => {
     }
     fence(g);
     signpost(g, 116, 104);
+    well(g, t);
     leaves(g, t);
     if (flash) for (let y = TREE_BASE; y < H; y++) for (let x = 0; x < W; x++) if (BAYER[y & 3][x & 3] < 2) rect(g, x, y, 1, 1, PAPER);
   }

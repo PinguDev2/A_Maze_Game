@@ -88,6 +88,28 @@ const ITEM_DEFS = {
       rect(g, 1, 19, 10, 3, PAPER);
     },
   },
+  canteen: {
+    name: "Water canteen (empty)", weapon: false, size: [1, 2],
+    hover: "Water canteen (empty)",   // name and hover change when it's filled at the well (game.js)
+    journal: {
+      title: "Water Canteen",
+      text: "Dented tin with a cork stopper, and a strap worn soft. Empty, but there's the well outside.",
+      note: "Canteen: Fill it at a well.",
+    },
+    icon(g) {
+      rect(g, 5, 1, 3, 2, PAPER);                     // cork
+      rect(g, 4, 3, 5, 1, PAPER);                     // neck
+      rect(g, 3, 5, 7, 1, PAPER);                     // round tin body
+      rect(g, 2, 6, 9, 1, PAPER);
+      rect(g, 1, 7, 11, 11, PAPER);
+      rect(g, 2, 18, 9, 1, PAPER);
+      rect(g, 3, 19, 7, 1, PAPER);
+      dither(g, 2, 8, 9, 9, 2, INK);
+      rect(g, 1, 12, 11, 1, INK);                     // seam
+      line(g, 0, 7, 3, 2, PAPER);                     // strap
+      line(g, 12, 7, 9, 2, PAPER);
+    },
+  },
   letter: {
     name: "Sealed letter", weapon: false, size: [1, 1],
     hover: "My sister's letter, still sealed. Not until I reach the sea.",

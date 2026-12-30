@@ -51,6 +51,19 @@
   const TRAVEL_FADE_MS = 1000;       // the dissolve into the next place, once the map shows you arriving
   const TRAVEL_HOLD_AFTER_MS = 1000;  // the map lingers on your arrival before the dissolve
   const SIGNPOST_TEXT = "The signpost has details about the distance between my cabin and the closest village.";
+  const WELL_TEXT = {
+    no_canteen: "A watering well. If I had a canteen I could use it to gather some water before I head west.",
+    fill: "I poured water into my water canteen until it was full to the brim.",
+    already_full: "My water canteen is full. If I could carry more, I would.",
+  };
+
+  // The canteen's name (and inventory hover text) shows whether it's full
+  function set_canteen_full(full) {
+    state.canteen_full = full;
+    ITEM_DEFS.canteen.name = full ? "Water canteen (full)" : "Water canteen (empty)";
+    ITEM_DEFS.canteen.hover = ITEM_DEFS.canteen.name;
+    render_satchel();
+  }
   function has_essentials() {
     return (inventory.has("axe") || inventory.has("knife")) && inventory.has("backpack") && inventory.has("map");
   }
@@ -657,6 +670,7 @@
     ending_music.stop();
     if (was_over) resume_music();   // back from an ending: the music comes back
     state = new_state();
+    set_canteen_full(false);
     set_paused(false);
     horde_clock.reset(START_HOURS_LEFT);
     end_el.hidden = true;
@@ -733,6 +747,12 @@
     }
     if (obj.id === "back") { go_to_area("inside"); return; }
     if (obj.id === "signpost") { add_story(SIGNPOST_TEXT); return; }
+    if (obj.id === "well") {
+      if (!inventory.has("canteen")) add_story(WELL_TEXT.no_canteen);
+      else if (state.canteen_full) add_story(WELL_TEXT.already_full);
+      else { add_story(WELL_TEXT.fill, "good"); set_canteen_full(true); }
+      return;
+    }
     if (obj.id === "gate") { choose_road(); return; }
     if (obj.removable) {
       // it only leaves the room if there's room to carry it
