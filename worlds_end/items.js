@@ -75,10 +75,10 @@ const ITEM_DEFS = {
   },
   lantern: {
     name: "Oil lantern", weapon: false, size: [1, 2],
-    hover: "Father's oil lantern. Half full. It'll see me through a few dark nights.",
+    hover: "My oil lantern. Half full. It'll see me through a few dark nights.",
     journal: {
-      title: "Father's Lantern",
-      text: "Half full of oil and twice as old as me. The nights out there will be long.",
+      title: "My Lantern",
+      text: "Half full of oil, the glass smoky from years of use. The nights out there will be long.",
       note: "Lantern: Lights the way on dark roads.",
     },
     icon(g) {
@@ -142,26 +142,27 @@ const ITEM_DEFS = {
     },
   },
   portrait: {
-    name: "Family portrait", weapon: false, size: [2, 2],
-    hover: "All of us together, once. I couldn't leave it behind.",
+    name: "Photograph", weapon: false, size: [2, 2],
+    hover: "A photograph of my dog Sammie and I. I buried him round back not too long ago now.",
     journal: {
-      title: "Family Portrait",
-      text: "The only photograph of all of us together. I couldn't leave it hanging on the nail.",
-      note: "Portrait: A keepsake.",
+      title: "Sammie",
+      text: "A photograph of my dog Sammie and I. I buried him round back not too long ago now.",
+      note: "Photograph: A keepsake.",
     },
     icon(g) {
       outline(g, 2, 2, 20, 20, PAPER);
       outline(g, 4, 4, 16, 16, PAPER);
       dither(g, 5, 5, 14, 14, 1, PAPER);
-      [[8, 8], [14, 7]].forEach(([x, y]) => { rect(g, x, y, 3, 3, PAPER); rect(g, x - 1, y + 4, 5, 6, PAPER); });
+      rect(g, 8, 7, 3, 3, PAPER); rect(g, 7, 11, 5, 8, PAPER);   // me
+      rect(g, 13, 13, 5, 3, PAPER); rect(g, 16, 11, 3, 3, PAPER); rect(g, 13, 16, 1, 2, PAPER); rect(g, 17, 16, 1, 2, PAPER); rect(g, 12, 12, 1, 2, PAPER);   // Sammie
     },
   },
   coat: {
-    name: "Father's coat", weapon: false, size: [2, 3],
-    hover: "Father's heavy wool coat. Warm, if a little big on me.",
+    name: "My coat", weapon: false, size: [2, 3],
+    hover: "My heavy wool coat. Patched at the elbows, but warm.",
     journal: {
-      title: "Father's Coat",
-      text: "Heavy wool, patched at the elbows. It still smells of his pipe. It'll keep the cold off.",
+      title: "My Coat",
+      text: "Heavy wool, patched at the elbows. It'll keep the cold off.",
       note: "Coat: Keeps you warm.",
     },
     icon(g) {
@@ -174,10 +175,10 @@ const ITEM_DEFS = {
     },
   },
   boots: {
-    name: "Work boots", weapon: false, size: [2, 2],
-    hover: "My work boots. Good for wet roads.",
+    name: "My boots", weapon: false, size: [2, 2],
+    hover: "My boots. Good for wet roads.",
     journal: {
-      title: "My Work Boots",
+      title: "My Boots",
       text: "Oiled last winter. Good for wet roads and long miles.",
       note: "Boots: Better footing on wet ground.",
     },
@@ -190,11 +191,11 @@ const ITEM_DEFS = {
     },
   },
   knife: {
-    name: "Grandfather's knife", weapon: true, size: [1, 2],
-    hover: "Grandfather's knife. Small, but sharp. A weapon and a tool.",
+    name: "Hunting knife", weapon: true, size: [1, 2],
+    hover: "My old hunting knife. Small, but sharp. A weapon and a tool.",
     journal: {
-      title: "Grandfather's Knife",
-      text: "Wrapped in oilcloth at the bottom of the chest. Still sharp. He'd want me to have it.",
+      title: "Hunting Knife",
+      text: "Wrapped in oilcloth at the bottom of the chest. Still sharp.",
       note: "Knife: A small weapon and a tool.",
     },
     icon(g) {
@@ -207,9 +208,9 @@ const ITEM_DEFS = {
   },
   coins: {
     name: "Coin purse", weapon: false, size: [1, 1],
-    hover: "Mother's coin purse. Enough for a toll, perhaps a passage.",
+    hover: "My coin purse. Enough for a toll, perhaps a passage.",
     journal: {
-      title: "Mother's Coin Purse",
+      title: "Coin Purse",
       text: "Tucked under my pillow. Enough for a toll. Perhaps a passage.",
       note: "Coins: Money for tolls and passage.",
     },

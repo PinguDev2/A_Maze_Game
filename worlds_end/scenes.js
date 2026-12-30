@@ -182,20 +182,23 @@ const HOME_OBJECTS = [
     },
   },
   {
-    id: "portrait", name: "Family portrait", box: [134, 26, 20, 24], removable: true, item: "portrait",
+    id: "portrait", name: "Photograph", box: [134, 26, 20, 24], removable: true, item: "portrait",
     draw(ctx) {
       rect(ctx, 135, 27, 18, 22, INK);
       outline(ctx, 134, 26, 20, 24, PAPER);
       outline(ctx, 136, 28, 16, 20, PAPER);
       dither(ctx, 137, 29, 14, 18, 1, PAPER);
-      [[140, 34], [146, 33]].forEach(([x, y]) => {
-        rect(ctx, x, y, 3, 3, PAPER);
-        rect(ctx, x - 1, y + 4, 5, 6, PAPER);
-      });
+      rect(ctx, 140, 33, 3, 3, PAPER);                 // me
+      rect(ctx, 139, 37, 5, 7, PAPER);
+      rect(ctx, 145, 39, 5, 3, PAPER);                 // Sammie, sitting beside me
+      rect(ctx, 148, 37, 3, 3, PAPER);
+      rect(ctx, 150, 38, 1, 1, PAPER);
+      rect(ctx, 145, 42, 1, 2, PAPER); rect(ctx, 149, 42, 1, 2, PAPER);
+      rect(ctx, 144, 39, 1, 2, PAPER);
     },
   },
   {
-    id: "coat", name: "Father's coat", box: [176, 29, 17, 34], removable: true, item: "coat",
+    id: "coat", name: "My coat", box: [176, 29, 17, 34], removable: true, item: "coat",
     draw(ctx) {
       rect(ctx, 181, 30, 7, 4, PAPER);
       rect(ctx, 178, 34, 13, 28, PAPER);
@@ -206,7 +209,7 @@ const HOME_OBJECTS = [
     },
   },
   {
-    id: "boots", name: "Work boots", box: [180, 86, 16, 10], removable: true, item: "boots",
+    id: "boots", name: "My boots", box: [180, 86, 16, 10], removable: true, item: "boots",
     draw(ctx) {
       [181, 189].forEach((x) => {
         rect(ctx, x, 87, 4, 7, PAPER);
@@ -241,14 +244,14 @@ function use_fixed_object(obj, state) {
   if (obj.id === "chest") {
     if (!state.chest_open) {
       state.chest_open = true;
-      return { text: "The lid creaks open. Under old blankets lies my grandfather's knife, its blade wrapped in oilcloth.", item: "knife" };
+      return { text: "The lid creaks open. Under old blankets lies my old hunting knife, its blade wrapped in oilcloth.", item: "knife" };
     }
     return { text: "Only blankets and moth-eaten letters left." };
   }
   if (obj.id === "bed") {
     if (!state.found_coins) {
       state.found_coins = true;
-      return { text: "Under my pillow: mother's coin purse. Enough for a toll, perhaps a passage.", item: "coins" };
+      return { text: "Under my pillow: my coin purse. Enough for a toll, perhaps a passage.", item: "coins" };
     }
     return { text: "The bed is still warm. I will not sleep in it again." };
   }
