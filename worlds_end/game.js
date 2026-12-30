@@ -46,6 +46,9 @@
 
   // You can't leave the cabin without these
   const ESSENTIALS_MESSAGE = "I can't leave without my essentials: A weapon, my backpack, and a map of the land.";
+  const DOOR_HOURS = 20 / 3600;      // stepping in or out of the cabin takes 20 seconds on the watch
+  const AREA_FADE_MS = 500;          // the quick fade between inside and outside
+  const SIGNPOST_TEXT = "The signpost has details about the distance between my cabin and the closest village.";
   function has_essentials() {
     return (inventory.has("axe") || inventory.has("knife")) && inventory.has("backpack") && inventory.has("map");
   }
@@ -155,6 +158,8 @@
       node: "home",
       visited: ["home"],
       removed: [],               // home objects taken
+      area: "inside",            // at the cabin: "inside" or "outside" the front door
+      area_fade: null,           // { start, to } while fading between them
       chest_open: false,
       found_coins: false,
       travel: null,              // { from, to, start }
@@ -345,7 +350,16 @@
     const t = now / 1000;
     const node = node_by_id[state.node];
 
-    if (node.id === "home") {
+    if (node.id === "home" && state.area === "outside") {
+      cabin_outside.draw(scene, t);
+      if (hover_object && !state.over) {
+        const [x, y, w, h] = hover_object.box;
+        line(scene, x - 1, y - 1, x + w, y - 1, PAPER, [2, 2]);
+        line(scene, x - 1, y + h, x + w, y + h, PAPER, [2, 2]);
+        line(scene, x - 1, y - 1, x - 1, y + h, PAPER, [2, 2]);
+        line(scene, x + w, y - 1, x + w, y + h, PAPER, [2, 2]);
+      }
+    } else if (node.id === "home") {
       scene.drawImage(room_base, 0, 0);
       for (const obj of HOME_OBJECTS) {
         if (state.removed.includes(obj.id)) continue;
@@ -471,6 +485,7 @@
 
   // "4 min", "1 hour", "1 hour 30 min": for the grey hover text
   function duration_words(hours) {
+    if (hours > 0 && hours < 1 / 60) return `${Math.round(hours * 3600)} sec`;   // under a minute: seconds
     const total = Math.round(hours * 60), h = Math.floor(total / 60), m = total % 60;
     const hour_part = h ? `${h} hour${h === 1 ? "" : "s"}` : "";
     const min_part = m ? `${m} min` : "";
@@ -500,6 +515,9 @@
     if (paused) { hint_el.textContent = PAUSED_HINT; return; }
     if (horde_clock.is_open()) return;   // the watch is showing its own hint
     if (state.pending_choice) hint_el.textContent = "Choose what to do.";
+    else if (state.node === "home" && state.area === "outside") {
+      hint_el.textContent = "The gate leads on to the village. The path behind me goes back to the cabin.";
+    }
     else if (state.node === "home") {
       hint_el.textContent = inventory.has("map") && map_wrap.hidden
         ? "Press M to open your map, then choose a road west."
@@ -585,7 +603,7 @@
     restart_el.textContent = result === "won" ? "Begin again" : "Restart";
     end_el.dataset.result = result;
     horde_clock.close();
-    if (result === "lost" && state.node === "home") {
+    if (result === "lost" && state.node === "home" && state.area === "inside") {
       caught_cabin.play(() => { end_el.hidden = false; });   // caught in the cabin: the roof caves in
     } else {
       setTimeout(() => { end_el.hidden = false; }, result === "won" ? 600 : 1200);   // other places: placeholder for now
@@ -624,7 +642,10 @@
   }
 
   function object_at(p) {
-    if (state.node !== "home" || state.over) return null;
+    if (state.node !== "home" || state.over || state.area_fade) return null;
+    if (state.area === "outside") {
+      return cabin_outside.OBJECTS.find((o) => p.x >= o.box[0] && p.x <= o.box[0] + o.box[2] && p.y >= o.box[1] && p.y <= o.box[1] + o.box[3]) || null;
+    }
     // check small things first so they win over the big bed and door
     return [...HOME_OBJECTS]
       .filter((o) => !state.removed.includes(o.id))
@@ -651,7 +672,9 @@
     if (hover_object && !state.pending_choice) {
       hint_el.textContent = hover_object.removable
         ? `${hover_object.name} · ${duration_words(pickup_minutes(hover_object.item) / 60)}`   // the cost, before you commit
-        : hover_object.name;
+        : (hover_object.id === "back" || (hover_object.id === "door" && has_essentials()))
+          ? `${hover_object.name} · ${duration_words(DOOR_HOURS)}`
+          : hover_object.name;
     }
     else show_hint();
   });
@@ -662,9 +685,12 @@
     if (!obj) return;
     if (obj.id === "door") {
       if (!has_essentials()) add_story(ESSENTIALS_MESSAGE, "bad");
-      else add_story("The road west is waiting. I open my map (M) and choose where to go.");
+      else go_to_area("outside");   // no journal entry: you simply step outside
       return;
     }
+    if (obj.id === "back") { go_to_area("inside"); return; }
+    if (obj.id === "signpost") { add_story(SIGNPOST_TEXT); return; }
+    if (obj.id === "gate") { const next = reachable()[0]; if (next) travel_to(next); return; }
     if (obj.removable) {
       // it only leaves the room if there's room to carry it
       if (take_item(obj.item)) {
@@ -706,6 +732,33 @@
   }
 
   // ---------- Main loop ----------
+
+  // ---------- Inside and outside the cabin ----------
+  // A quick fade to black and back; the scene swaps over halfway through.
+
+  function go_to_area(area) {
+    if (state.area === area || state.area_fade) return;
+    state.area_fade = { start: game_ms, to: area };
+    hover_object = null;
+    play_sfx("footstep");
+    spend_hours(DOOR_HOURS, true);
+  }
+
+  function update_area_fade() {
+    const f = state.area_fade;
+    if (!f) return 0;
+    const k = (game_ms - f.start) / AREA_FADE_MS;
+    if (k >= 0.5 && state.area !== f.to) { state.area = f.to; show_hint(); }
+    if (k >= 1) { state.area_fade = null; return 0; }
+    return k < 0.5 ? k * 2 : (1 - k) * 2;   // how dark: 0 -> 1 -> 0
+  }
+
+  function draw_area_fade(darkness) {
+    if (darkness <= 0) return;
+    const level = Math.round(darkness * 16);
+    const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+    for (let y = 0; y < SCENE_H; y++) for (let x = 0; x < SCENE_W; x++) if (BAYER[y & 3][x & 3] < level) rect(scene, x, y, 1, 1, INK);
+  }
 
   // ---------- Time ----------
   // Two things wind the watch down:
@@ -763,6 +816,7 @@
     horde_clock.update(now);
     draw_map(now);
     draw_scene(now);
+    draw_area_fade(update_area_fade());
     requestAnimationFrame(frame);
   }
 

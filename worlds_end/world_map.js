@@ -21,7 +21,7 @@ const NODES = [
   {
     id: "home", name: "Your cabin", x: 296, y: 32, kind: "home",
     story: [],
-    roads: ["millers_crossing", "old_orchard"],
+    roads: ["millers_crossing"],         // only one way out to begin with: the road to the village
   },
 
   {
