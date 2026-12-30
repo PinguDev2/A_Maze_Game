@@ -53,7 +53,7 @@ const ITEM_DEFS = {
     },
   },
   map: {
-    name: "Local map", weapon: false, size: [4, 1],
+    name: "Local Map", weapon: false, size: [4, 1],
     hover: "A map of the area. Critical for me to plot my way West.",
     journal: {
       title: "Local Map",
@@ -74,7 +74,7 @@ const ITEM_DEFS = {
     },
   },
   lantern: {
-    name: "Oil lantern", weapon: false, size: [1, 2],
+    name: "Oil Lantern", weapon: false, size: [1, 2],
     hover: "My oil lantern. Half full. It'll see me through a few dark nights.",
     journal: {
       title: "My Lantern",
@@ -89,8 +89,8 @@ const ITEM_DEFS = {
     },
   },
   canteen: {
-    name: "Water canteen (empty)", weapon: false, size: [1, 2],
-    hover: "Water canteen (empty)",   // name and hover change when it's filled at the well (game.js)
+    name: "Water Canteen (Empty)", weapon: false, size: [1, 2],
+    hover: "Water Canteen (Empty)",   // name and hover change when it's filled at the well (game.js)
     journal: {
       title: "Water Canteen",
       text: "Dented tin with a cork stopper, and a strap worn soft. Empty, but there's the well outside.",
@@ -111,7 +111,7 @@ const ITEM_DEFS = {
     },
   },
   letter: {
-    name: "Sealed letter", weapon: false, size: [1, 1],
+    name: "Sealed Letter", weapon: false, size: [1, 1],
     hover: "My sister's letter, still sealed. Not until I reach the sea.",
     journal: {
       title: "A Sealed Letter",
@@ -126,7 +126,7 @@ const ITEM_DEFS = {
     },
   },
   bread: {
-    name: "Loaf of bread", weapon: false, size: [2, 1],
+    name: "Loaf of Bread", weapon: false, size: [2, 1],
     hover: "Yesterday's bread, wrapped in a cloth. Food, or something to share.",
     journal: {
       title: "Yesterday's Bread",
@@ -158,7 +158,7 @@ const ITEM_DEFS = {
     },
   },
   coat: {
-    name: "My coat", weapon: false, size: [2, 3],
+    name: "My Coat", weapon: false, size: [2, 3],
     hover: "My heavy wool coat. Patched at the elbows, but warm.",
     journal: {
       title: "My Coat",
@@ -175,7 +175,7 @@ const ITEM_DEFS = {
     },
   },
   boots: {
-    name: "My boots", weapon: false, size: [2, 2],
+    name: "My Boots", weapon: false, size: [2, 2],
     hover: "My boots. Good for wet roads.",
     journal: {
       title: "My Boots",
@@ -191,7 +191,7 @@ const ITEM_DEFS = {
     },
   },
   knife: {
-    name: "Hunting knife", weapon: true, size: [1, 2],
+    name: "Hunting Knife", weapon: true, size: [1, 2],
     hover: "My old hunting knife. Small, but sharp. A weapon and a tool.",
     journal: {
       title: "Hunting Knife",
@@ -207,7 +207,7 @@ const ITEM_DEFS = {
     },
   },
   coins: {
-    name: "Coin purse", weapon: false, size: [1, 1],
+    name: "Coin Purse", weapon: false, size: [1, 1],
     hover: "My coin purse. Enough for a toll, perhaps a passage.",
     journal: {
       title: "Coin Purse",
@@ -222,7 +222,7 @@ const ITEM_DEFS = {
     },
   },
   rope: {
-    name: "Coil of rope", weapon: false, size: [2, 2],
+    name: "Coil of Rope", weapon: false, size: [2, 2],
     hover: "A coil of strong rope. For climbing, or tying things down.",
     journal: {
       title: "A Coil of Rope",

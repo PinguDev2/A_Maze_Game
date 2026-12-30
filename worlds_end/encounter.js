@@ -7,6 +7,10 @@
 // up while you hesitate, and risky choices go worse when it's high.
 // Some choices need an item; without it they show dashed, so you see what you could have done.
 //
+// Order of choices in every beat (a house rule for writing encounters):
+//   - first: what you do with the thing you're HOLDING (weapon: true needs a weapon in hand), if it applies;
+//   - last: a risky choice with a chance of success shown as a percentage (risky: { chance(nerve), pass, fail }).
+//
 // The encounter's data lives in its own file (e.g. tom_gate.js). The game passes in hooks
 // so this file never touches game state directly.
 
@@ -46,13 +50,15 @@ const encounter = (() => {
     hooks.say(beat.text);
     hooks.clear_choices();
     run.buttons = beat.options.map((o) => {
-      const locked = o.needs && !hooks.has(o.needs);
+      const locked = (o.needs && !hooks.has(o.needs)) || (o.weapon && !hooks.weapon_in_hand());
       const b = document.createElement("button");
       b.type = "button";
       b.className = "fuse_choice" + (locked ? " locked" : "");
       b.innerHTML = `<span class="choice_text"></span><span class="cost"></span><span class="fuse"></span>`;
       b.querySelector(".choice_text").textContent = o.label;
-      b.querySelector(".cost").textContent = locked ? `needs ${hooks.item_name(o.needs).toLowerCase()}` : o.cost || "";
+      b.querySelector(".cost").textContent = locked
+        ? (o.weapon ? "needs a weapon in hand" : `needs ${hooks.item_name(o.needs).toLowerCase()}`)
+        : o.risky ? risky_label(o) : o.cost || "";
       b.addEventListener("click", () => choose(o));
       hooks.add_choice(b);
       return { b, o, locked };
@@ -67,6 +73,7 @@ const encounter = (() => {
     if (o.minutes) hooks.spend_minutes(o.minutes);
     if (o.gives) hooks.take_away(o.gives);
     if (o.nerve) set_nerve(run.nerve + o.nerve);
+    if (o.risky) return go(Math.random() < chance_of(o) ? o.risky.pass : o.risky.fail);
     go(o.to);
   }
 
@@ -85,6 +92,10 @@ const encounter = (() => {
     done(beat);
   }
 
+  // risky choices: the chance of it going well, shown on the button and kept up to date
+  function chance_of(o) { return Math.max(0.05, Math.min(0.95, o.risky.chance(run.nerve))); }
+  function risky_label(o) { return `risky · ${Math.round(chance_of(o) * 100)}%`; }
+
   // called every frame with the game clock (stops while paused)
   function update(now, dt) {
     if (!run || !run.beat_id) return;
@@ -94,6 +105,7 @@ const encounter = (() => {
     let all_gone = true;
     run.buttons.forEach(({ b, o, locked }) => {
       if (locked) return;
+      if (o.risky) b.querySelector(".cost").textContent = risky_label(o);   // his nerve moves the odds
       const left = Math.max(0, 1 - e / (o.fuse * ENCOUNTER_FUSE_SCALE));
       b.querySelector(".fuse").style.width = (left * 100) + "%";
       if (left <= 0) b.classList.add("gone"); else all_gone = false;

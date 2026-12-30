@@ -145,7 +145,7 @@ const HOME_OBJECTS = [
     text: "The road west is waiting. When you are ready, choose a road on the map above.",
   },
   {
-    id: "lantern", name: "Oil lantern", box: [124, 56, 11, 16], removable: true, item: "lantern",
+    id: "lantern", name: "Oil Lantern", box: [124, 56, 11, 16], removable: true, item: "lantern",
     draw(ctx, t) {
       rect(ctx, 128, 57, 3, 2, PAPER);
       outline(ctx, 125, 59, 9, 12, PAPER);
@@ -155,7 +155,7 @@ const HOME_OBJECTS = [
     },
   },
   {
-    id: "canteen", name: "Water canteen", box: [70, 82, 16, 14], removable: true, item: "canteen",
+    id: "canteen", name: "Water Canteen", box: [70, 82, 16, 14], removable: true, item: "canteen",
     draw(ctx) {
       // standing on the floor beside the chest, strap slumped against it
       const x = 73, y = 95;   // left edge of the tin, and the floor it stands on
@@ -172,7 +172,7 @@ const HOME_OBJECTS = [
     },
   },
   {
-    id: "bread", name: "Loaf of bread", box: [153, 64, 15, 8], removable: true, item: "bread",
+    id: "bread", name: "Loaf of Bread", box: [153, 64, 15, 8], removable: true, item: "bread",
     draw(ctx) {
       rect(ctx, 156, 65, 9, 1, PAPER);
       rect(ctx, 154, 66, 13, 6, PAPER);
@@ -198,7 +198,7 @@ const HOME_OBJECTS = [
     },
   },
   {
-    id: "coat", name: "My coat", box: [176, 29, 17, 34], removable: true, item: "coat",
+    id: "coat", name: "My Coat", box: [176, 29, 17, 34], removable: true, item: "coat",
     draw(ctx) {
       rect(ctx, 181, 30, 7, 4, PAPER);
       rect(ctx, 178, 34, 13, 28, PAPER);
@@ -209,7 +209,7 @@ const HOME_OBJECTS = [
     },
   },
   {
-    id: "boots", name: "My boots", box: [180, 86, 16, 10], removable: true, item: "boots",
+    id: "boots", name: "My Boots", box: [180, 86, 16, 10], removable: true, item: "boots",
     draw(ctx) {
       [181, 189].forEach((x) => {
         rect(ctx, x, 87, 4, 7, PAPER);
@@ -219,7 +219,7 @@ const HOME_OBJECTS = [
     },
   },
   {
-    id: "chest", name: "Old chest", box: [48, 80, 22, 16], removable: false,
+    id: "chest", name: "Old Chest", box: [48, 80, 22, 16], removable: false,
     text: "",
     draw(ctx, t, state) {
       rect(ctx, 49, 84, 20, 12, INK);

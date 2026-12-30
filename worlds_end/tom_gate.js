@@ -14,11 +14,11 @@ const TOM_GATE = {
       text: "Tom Hale from the next farm comes down the road at a run, coat torn, no hat. “You're leaving? Good God, you're leaving. They're at the Hendersons' already. I saw it take the barn.”",
       nerve: 6, timeout: "grab",
       options: [
+        { label: "Raise my weapon: “Stay back, Tom.”", weapon: true, cost: "-1 min", minutes: 1, fuse: 11, nerve: 3, to: "axe" },
         { label: "“Here. Take my bread and go west.”", needs: "bread", gives: "bread", cost: "-2 min, bread", minutes: 2, fuse: 7, to: "bread" },
         { label: "“Tom, breathe. Walk with me to the village.”", cost: "-3 min", minutes: 3, fuse: 9, nerve: -2, to: "walk" },
-        { label: "Raise the axe: “Stay back, Tom.”", needs: "axe", cost: "-1 min", minutes: 1, fuse: 11, nerve: 3, to: "axe" },
         { label: "Shine the lantern in his face to see if he's hurt", needs: "lantern", cost: "-2 min", minutes: 2, fuse: 8, nerve: -1, to: "lantern" },
-        { label: "Push past him to the gate", cost: "risky", fuse: 13, to: "push" },
+        { label: "Push past him to the gate", fuse: 13, risky: { chance: (nerve) => (10 - nerve) / 10, pass: "push_ok", fail: "push_hurt" } },
       ],
     },
     walk: {
@@ -27,7 +27,7 @@ const TOM_GATE = {
       options: [
         { label: "“Show me. Quickly.”", cost: "-30 min", minutes: 30, fuse: 8, to: "help" },
         { label: "“They're gone, Tom. I'm sorry.”", cost: "-2 min", minutes: 2, fuse: 10, nerve: 2, to: "refuse" },
-        { label: "Say nothing. Walk to the gate.", cost: "risky", fuse: 12, to: "push" },
+        { label: "Say nothing. Walk past him to the gate.", fuse: 12, risky: { chance: (nerve) => (10 - nerve) / 10, pass: "push_ok", fail: "push_hurt" } },
       ],
     },
     lantern: {
@@ -36,11 +36,9 @@ const TOM_GATE = {
       options: [
         { label: "Put it out. “Come with me, then.”", cost: "-3 min", minutes: 3, fuse: 9, nerve: -2, to: "walk" },
         { label: "“Whose blood is that, Tom?”", cost: "-2 min", minutes: 2, fuse: 7, nerve: 3, to: "blood" },
+        { label: "Slip past him while he's dazzled", fuse: 10, risky: { chance: (nerve) => (13 - nerve) / 10, pass: "push_ok", fail: "push_hurt" } },
       ],
     },
-    // pushing past works if he's calm enough
-    push: { check: (nerve) => Math.random() * 10 > nerve, pass: "push_ok", fail: "push_hurt" },
-
     // endings: every one ends with Tom leaving along the fence line to the left
     bread: { end: true, good: true, text: "He stares at the bread as if he's forgotten what it is, then clutches it to his chest. “West. Yes.” He runs off along the fence line before I can say anything else." },
     axe: { end: true, text: "He stops dead. “You'd do it, wouldn't you?” He backs away, then turns and runs along the fence, towards the hills. Towards them. I don't call after him." },

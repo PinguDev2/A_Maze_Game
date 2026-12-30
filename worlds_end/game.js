@@ -73,7 +73,7 @@
   // The canteen's name (and inventory hover text) shows whether it's full
   function set_canteen_full(full) {
     state.canteen_full = full;
-    ITEM_DEFS.canteen.name = full ? "Water canteen (full)" : "Water canteen (empty)";
+    ITEM_DEFS.canteen.name = full ? "Water Canteen (Full)" : "Water Canteen (Empty)";
     ITEM_DEFS.canteen.hover = ITEM_DEFS.canteen.name;
     render_satchel();
   }
@@ -837,6 +837,7 @@
         add_choice: (b) => choices_el.appendChild(b),
         click: () => play_sfx("choice_click"),
         has: (id) => inventory.has(id),
+        weapon_in_hand: () => { const h = inventory.holding(); return !!h && ITEM_DEFS[h].weapon; },
         item_name: (id) => ITEM_DEFS[id].name,
         take_away: (id) => { inventory.remove(id); render_satchel(); },
         steal: () => {

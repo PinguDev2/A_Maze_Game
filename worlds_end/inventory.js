@@ -142,7 +142,7 @@ const inventory = (() => {
     const n = pack ? pack.items.length : 0;
     return {
       hand,
-      backpack: has_backpack ? `${n} item${n === 1 ? "" : "s"}` : null,   // null: no backpack yet
+      backpack: has_backpack ? `${n} Item${n === 1 ? "" : "s"}` : null,   // null: no backpack yet
       pockets: names(pockets),
     };
   }
@@ -360,6 +360,7 @@ const inventory = (() => {
 
   return {
     take, has, remove, reset, summary, all_ids, open, close, toggle, is_open,
+    holding: () => carrying,   // the item in hand, or null
     has_backpack: () => has_backpack,
     set_on_change(fn) { on_change = fn; },
     set_on_drop(fn) { on_drop = fn; },
