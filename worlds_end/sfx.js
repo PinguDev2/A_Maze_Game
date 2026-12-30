@@ -19,10 +19,7 @@ const SFX_LIST = {
   giant_step: 0.85,
   title_hit: 0.75,
   item_pickup: 0.6,
-  pickup_1: 0.8,        // pickup drafts: satchel rustle, wooden knock, muted chime, 1-bit blip
-  pickup_2: 0.8,
-  pickup_3: 0.7,
-  pickup_4: 0.6,
+  pickup_4: 0.6,        // the 1-bit blip (pickup_1 to 3 are still in audio/ if wanted again)
   choice_click: 0.6,
   travel_steps: 0.7,
 };
@@ -78,16 +75,8 @@ function stop_all_sfx() {
 function start_typing_sound() { start_sfx_loop("text"); }
 function stop_typing_sound() { stop_sfx_loop("text"); }
 
-// The sound when an item is taken: the 1-bit blip. All four pickup sounds are
-// kept; the debug menu can try the others until the page is reloaded.
-const DEFAULT_PICKUP_SOUND = "pickup_4";
-let pickup_sound = DEFAULT_PICKUP_SOUND;
-
-function play_pickup_sound() { play_sfx(pickup_sound); }
-function choose_pickup_sound(name) {
-  pickup_sound = name;
-  play_sfx(name);
-}
+// The sound when an item is taken: the 1-bit blip
+function play_pickup_sound() { play_sfx("pickup_4"); }
 
 function update_sfx_button() {
   const button = document.getElementById("sfx");

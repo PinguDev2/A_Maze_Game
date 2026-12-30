@@ -19,22 +19,22 @@
     e.stopPropagation();
     const action = e.target.dataset.action;
     if (!action) return;
-    if (action !== "pickup") set_open(false);   // stay open so pickup sounds can be compared
+    if (action !== "ending_music") set_open(false);   // stay open so the tracks can be compared
     if (action === "title") window.show_title_screen();
     if (action === "intro") window.replay_intro();
     if (action === "watch_hours") window.debug_set_hours_left(Number(e.target.dataset.hours));
-    if (action === "pickup") { choose_pickup_sound(e.target.dataset.sound); mark_chosen(); }
+    if (action === "ending_music") { ending_music.choose(e.target.dataset.track); mark_chosen(); }
   });
 
-  // tick the pickup sound that's in use
+  // tick the ending track that's in use
   function mark_chosen() {
-    menu.querySelectorAll("[data-sound]").forEach((b) => {
-      b.classList.toggle("chosen", b.dataset.sound === pickup_sound);
+    menu.querySelectorAll("[data-track]").forEach((b) => {
+      b.classList.toggle("chosen", b.dataset.track === ending_music.chosen());
     });
   }
   mark_chosen();
 
   // clicking anywhere else closes the menu
-  document.addEventListener("click", () => set_open(false));
+  document.addEventListener("click", () => { if (!menu.hidden) { set_open(false); ending_music.stop(); } });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") set_open(false); });
 })();
