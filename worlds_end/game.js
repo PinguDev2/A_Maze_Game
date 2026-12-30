@@ -640,7 +640,7 @@
     } else {
       // no death animation for this place yet: straight to the Game over screen
       if (result === "lost") end_el.hidden = false;
-      else setTimeout(() => { end_el.hidden = false; }, 600);   // other places: placeholder for now
+      else setTimeout(() => { end_el.hidden = false; }, 600);   // reaching Paradise
     }
     show_hint();
   }
