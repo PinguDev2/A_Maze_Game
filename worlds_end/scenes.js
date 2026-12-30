@@ -155,18 +155,20 @@ const HOME_OBJECTS = [
     },
   },
   {
-    id: "canteen", name: "Water canteen", box: [137, 58, 14, 14], removable: true, item: "canteen",
+    id: "canteen", name: "Water canteen", box: [70, 82, 16, 14], removable: true, item: "canteen",
     draw(ctx) {
-      line(ctx, 139, 62, 142, 58, PAPER);              // strap
-      line(ctx, 149, 62, 146, 58, PAPER);
-      rect(ctx, 143, 58, 2, 2, PAPER);                 // cork
-      rect(ctx, 142, 60, 4, 1, PAPER);
-      rect(ctx, 141, 61, 6, 1, PAPER);                 // round tin body
-      rect(ctx, 140, 62, 8, 1, PAPER);
-      rect(ctx, 139, 63, 10, 7, PAPER);
-      rect(ctx, 140, 70, 8, 1, PAPER);
-      dither(ctx, 140, 63, 8, 7, 2, INK);
-      rect(ctx, 139, 66, 10, 1, INK);                  // seam
+      // standing on the floor beside the chest, strap slumped against it
+      const x = 73, y = 95;   // left edge of the tin, and the floor it stands on
+      line(ctx, x, y - 8, x - 2, y - 11, PAPER);            // strap hanging loose
+      line(ctx, x + 9, y - 8, x + 11, y - 1, PAPER);
+      rect(ctx, x + 4, y - 12, 2, 2, PAPER);                 // cork
+      rect(ctx, x + 3, y - 10, 4, 1, PAPER);
+      rect(ctx, x + 2, y - 9, 6, 1, PAPER);                  // round tin body
+      rect(ctx, x + 1, y - 8, 8, 1, PAPER);
+      rect(ctx, x, y - 7, 10, 7, PAPER);
+      dither(ctx, x + 1, y - 7, 8, 6, 2, INK);
+      rect(ctx, x, y - 4, 10, 1, INK);                       // seam
+      rect(ctx, x + 1, y, 8, 1, PAPER);                      // flat base resting on the floor
     },
   },
   {
