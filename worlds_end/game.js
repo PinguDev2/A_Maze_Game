@@ -608,6 +608,7 @@
     restart_el.textContent = result === "won" ? "Begin again" : "Restart";
     end_el.dataset.result = result;
     horde_clock.close();
+    if (result === "lost") { pause_music(); stop_all_sfx(); }   // the music cuts out as the ending begins
     if (result === "lost" && state.node === "home" && state.area === "inside") {
       caught_cabin.play(() => { end_el.hidden = false; });   // caught in the cabin: the roof caves in
     } else if (result === "lost" && state.node === "home") {
@@ -619,8 +620,10 @@
   }
 
   function restart() {
+    const was_over = state && state.over;
     caught_cabin.stop();
     caught_outside.stop();
+    if (was_over) resume_music();   // back from an ending: the music comes back
     state = new_state();
     set_paused(false);
     horde_clock.reset(START_HOURS_LEFT);
