@@ -62,8 +62,6 @@ function draw_cabin_room(ctx) {
   rect(ctx, wx + ww / 2 - 1, wy, 2, wh, INK);
   rect(ctx, wx, wy + wh / 2 - 1, ww, 2, INK);
   rect(ctx, wx - 4, wy + wh + 2, ww + 8, 3, PAPER);
-  // light from the window across the floor
-  dither(ctx, wx - 6, FLOOR_Y + 1, ww + 20, 10, 2, PAPER);
 
   // table
   rect(ctx, 122, 72, 50, 3, PAPER);
@@ -153,15 +151,6 @@ const HOME_OBJECTS = [
       const flicker = Math.sin(t * 9) > 0 ? 1 : 0;
       dither(ctx, 126, 61, 7, 8, 2 + flicker, PAPER);
       rect(ctx, 124, 70, 11, 2, PAPER);
-    },
-  },
-  {
-    id: "letter", name: "Sealed letter", box: [138, 67, 13, 5], removable: true, item: "letter",
-    draw(ctx) {
-      rect(ctx, 139, 68, 11, 4, PAPER);
-      line(ctx, 139, 68, 144, 70, INK);
-      line(ctx, 144, 70, 149, 68, INK);
-      rect(ctx, 144, 70, 1, 1, INK);
     },
   },
   {
