@@ -856,7 +856,8 @@
         item_name: (id) => ITEM_DEFS[id].name,
         take_away: (id) => { inventory.remove(id); render_satchel(); },
         steal: () => {
-          const options = inventory.all_ids().filter((id) => id !== "map" && id !== "backpack");
+          // from my pockets or backpack: never the map, the backpack itself, or what's in my hand
+          const options = inventory.all_ids().filter((id) => id !== "map" && id !== "backpack" && id !== inventory.holding());
           if (!options.length) return null;
           const id = options[Math.floor(Math.random() * options.length)];
           inventory.remove(id); render_satchel();

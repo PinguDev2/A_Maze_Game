@@ -81,9 +81,9 @@ const encounter = (() => {
     const { hooks } = run;
     hooks.clear_choices();
     let text = beat.text;
-    if (beat.steal) {
+    if (beat.steal) {   // {item} in the text becomes what was taken; text_nothing if there was nothing
       const taken = hooks.steal();
-      text += taken ? ` My ${hooks.item_name(taken).toLowerCase()} is gone.` : " There was nothing in it worth taking.";
+      text = taken ? beat.text.replace("{item}", hooks.item_name(taken)) : (beat.text_nothing || beat.text.replace("{item}", "nothing"));
     }
     if (beat.minutes) hooks.spend_minutes(beat.minutes);
     hooks.say(text, beat.bad ? "bad" : beat.good ? "good" : null);

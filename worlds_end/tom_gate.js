@@ -11,43 +11,37 @@ const TOM_GATE = {
   start: "arrive",
   beats: {
     arrive: {
-      text: "Tom Hale from the next farm comes down the road at a run, coat torn, no hat. “You're leaving? Good God, you're leaving. They're at the Hendersons' already. I saw it take the barn.”",
+      text: "Tom Hale from the next farm over comes hurrying down the road, his coat torn, walking with a slight limp. “You're leaving? Good God, you're leaving. They're at the Hendersons' already. I saw it lift their entire barn into the sky. I need to get home to my wife and daughter.”",
       nerve: 6, timeout: "grab",
       options: [
-        { label: "Raise my weapon: “Stay back, Tom.”", weapon: true, cost: "-1 min", minutes: 1, fuse: 11, nerve: 3, to: "axe" },
-        { label: "“Here. Take my bread and go west.”", needs: "bread", gives: "bread", cost: "-2 min, bread", minutes: 2, fuse: 7, to: "bread" },
-        { label: "“Tom, breathe. Walk with me to the village.”", cost: "-3 min", minutes: 3, fuse: 9, nerve: -2, to: "walk" },
-        { label: "Shine the lantern in his face to see if he's hurt", needs: "lantern", cost: "-2 min", minutes: 2, fuse: 8, nerve: -1, to: "lantern" },
+        { label: "Raise my weapon: “Stay back, Tom.”", weapon: true, cost: "-1 min", minutes: 1, fuse: 11, nerve: 3, to: "weapon" },
+        { label: "“Here. Take this food, go to your family, and then go west.”", needs: "bread", gives: "bread", cost: "-2 min, bread", minutes: 2, fuse: 7, to: "bread" },
+        { label: "“Tom, breathe. Let's find your family and head to the village.”", cost: "-3 min", minutes: 3, fuse: 9, nerve: -2, to: "walk" },
         { label: "Push past him to the gate", fuse: 13, risky: { chance: (nerve) => (10 - nerve) / 10, pass: "push_ok", fail: "push_hurt" } },
       ],
     },
     walk: {
-      text: "“The village?” He laughs, high and wrong. “Mary's still in the house. The children. You've got legs, you've got a pack. Help me get them.”",
+      text: "“The village?” He laughs. “Where do you think I just came from? Mary's still in the house with my daughter. You've got legs, you're strong. Help me get them. Please.” I can hear the desperation in his voice.",
       nerve: 7, timeout: "grab",
       options: [
-        { label: "“Show me. Quickly.”", cost: "-30 min", minutes: 30, fuse: 8, to: "help" },
-        { label: "“They're gone, Tom. I'm sorry.”", cost: "-2 min", minutes: 2, fuse: 10, nerve: 2, to: "refuse" },
-        { label: "Say nothing. Walk past him to the gate.", fuse: 12, risky: { chance: (nerve) => (10 - nerve) / 10, pass: "push_ok", fail: "push_hurt" } },
+        { label: "“Let's go find them, Tom.”", cost: "-30 min", minutes: 30, fuse: 8, to: "help" },
+        { label: "“I can't help you, Tom. I'm sorry.”", cost: "-2 min", minutes: 2, fuse: 10, nerve: 2, to: "refuse" },
+        { label: "Walk past him to the gate", fuse: 12, risky: { chance: (nerve) => (10 - nerve) / 10, pass: "push_ok", fail: "push_hurt" } },
       ],
     },
-    lantern: {
-      text: "In the light his face is grey with ash, and there's blood on his sleeve that isn't his. He flinches. “Put that out! It'll see!”",
-      nerve: 7, timeout: "grab",
-      options: [
-        { label: "Put it out. “Come with me, then.”", cost: "-3 min", minutes: 3, fuse: 9, nerve: -2, to: "walk" },
-        { label: "“Whose blood is that, Tom?”", cost: "-2 min", minutes: 2, fuse: 7, nerve: 3, to: "blood" },
-        { label: "Slip past him while he's dazzled", fuse: 10, risky: { chance: (nerve) => (13 - nerve) / 10, pass: "push_ok", fail: "push_hurt" } },
-      ],
-    },
-    // endings: every one ends with Tom leaving along the fence line to the left
-    bread: { end: true, good: true, text: "He stares at the bread as if he's forgotten what it is, then clutches it to his chest. “West. Yes.” He runs off along the fence line before I can say anything else." },
-    axe: { end: true, text: "He stops dead. “You'd do it, wouldn't you?” He backs away, then turns and runs along the fence, towards the hills. Towards them. I don't call after him." },
-    help: { end: true, bad: true, text: "I follow him to his house. It's empty: the door's off its hinges and the back wall's gone. Tom just stands in the yard, and I leave him there. That cost me half an hour I didn't have." },
-    refuse: { end: true, text: "He stares at me for a long moment. Then he turns and stumbles off along the fence line, back towards his farm." },
-    blood: { end: true, bad: true, text: "“Henderson's,” he whispers. “He wouldn't let me in.” He looks at me, then runs off along the fence. I wait until he's out of sight before I go." },
-    push_ok: { end: true, text: "I shoulder past him. He grabs at my coat and misses, and stumbles away along the fence, sobbing." },
-    push_hurt: { end: true, bad: true, minutes: 10, text: "He catches my arm and swings me round. We go down in the mud. I get loose, but my side burns where I hit the post. He runs off along the fence. (Wound: -10 min)" },
-    grab: { end: true, bad: true, steal: true, text: "I hesitate too long. He grabs my pack and tears something from it, then runs off along the fence line." },
+    // endings: every one ends with Tom leaving over the fence to the left.
+    // {item} is replaced with whatever he steals; text_nothing is used if there's nothing to take.
+    weapon: { end: true, text: "He stops dead. “You... you're threatening me? You'd do it, wouldn't you?” The fear drains out of him, and I see a deep sorrow in his face. Then he turns and runs along the fence, towards the hills. Towards them. I don't call after him. I don't know why I threatened him. I was scared, and I think... I think he was too." },
+    bread: { end: true, good: true, text: "His nerves calm. He stares at the bread, confused, as if my offer of food has shaken him out of his daze. He clutches it in his hand and, in a moment of clarity, says, “Head west. Yes, you're right. Thank you.” He runs off along the fence line before I can say anything else." },
+    help: { end: true, bad: true, text: "I follow Tom all the way to his home. When we get there, the roof has caved in. His wife and daughter are nowhere to be found. Tom slowly sinks to the ground, his face empty. I tell him we have to leave, that we might find them out there, but my words are lost on him. Eventually, I leave him there. The whole ordeal cost me half an hour I didn't have." },
+    refuse: { end: true, text: "He stares at me for a long moment. I see a tear in his eye, and a deep sense of betrayal. He stumbles away and climbs over the fence." },
+    push_ok: { end: true, text: "“I can't help you. I'm sorry,” I say, and shoulder past him. He grabs at my coat and misses, then stumbles away and climbs over the fence." },
+    push_hurt: { end: true, bad: true, minutes: 5, steal: true,
+      text: "He grabs my arm as I walk past. “Are you just going to ignore me?” I try to pull free, but we end up on the ground. After a short struggle I get loose, but I've definitely hurt my leg. (Wound: -5 min) He took something from my bag. My {item} is gone.",
+      text_nothing: "He grabs my arm as I walk past. “Are you just going to ignore me?” I try to pull free, but we end up on the ground. After a short struggle I get loose, but I've definitely hurt my leg. (Wound: -5 min) He tears at my bag, but there's nothing in it for him." },
+    grab: { end: true, bad: true, steal: true,
+      text: "He suddenly shoves me to the ground. “I'm sorry... but... I need to go home.” He takes something from my bag and rushes over the fence before I can say a word. My {item} is gone.",
+      text_nothing: "He suddenly shoves me to the ground. “I'm sorry... but... I need to go home.” He tears at my bag, finds nothing, and rushes over the fence before I can say a word." },
   },
 };
 
