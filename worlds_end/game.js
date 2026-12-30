@@ -49,6 +49,8 @@
   const DOOR_HOURS = 20 / 3600;      // stepping in or out of the cabin takes 20 seconds on the watch
   const AREA_FADE_MS = 500;          // the quick fade between inside and outside
   const TRAVEL_FADE_MS = 1000;       // the dissolve into the next place, once the map shows you arriving
+  const TRAVEL_HOLD_BEFORE_MS = 2000; // the map opens and waits a moment before you set off...
+  const TRAVEL_HOLD_AFTER_MS = 1000;  // ...and lingers on your arrival before the dissolve
   const SIGNPOST_TEXT = "The signpost has details about the distance between my cabin and the closest village.";
   function has_essentials() {
     return (inventory.has("axe") || inventory.has("knife")) && inventory.has("backpack") && inventory.has("map");
@@ -280,7 +282,7 @@
 
   // 0 at the start of a journey, 1 at the end, easing in and out
   function travel_ease(now) {
-    const k = Math.min(1, (now - state.travel.start) / TRAVEL_MS);
+    const k = Math.max(0, Math.min(1, (now - state.travel.start) / TRAVEL_MS));
     return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
   }
 
@@ -338,7 +340,7 @@
     }
 
     // the player: an arrow with footprints (map_player.js)
-    const walking = !!state.travel;
+    const walking = !!state.travel && now >= state.travel.start && now < state.travel.start + TRAVEL_MS;
     const from_id = walking ? state.travel.from : state.visited[state.visited.length - 2];
     draw_player_icon(map, p.x, p.y, t, walking, from_id ? node_by_id[from_id] : null);
   }
@@ -590,9 +592,9 @@
     if (paused || !reachable().includes(id)) return;
     if (state.node === "home" && !has_essentials()) { add_story(ESSENTIALS_MESSAGE, "bad"); return; }
     // the map opens to show the journey, and closes again on arrival if it was closed before
-    state.travel = { from: state.node, to: id, start: game_ms, map_auto: map_wrap.hidden, fade_start: null, arrived: false };
+    // start is when the walk begins on the map, after the hold
+    state.travel = { from: state.node, to: id, start: game_ms + TRAVEL_HOLD_BEFORE_MS, map_auto: map_wrap.hidden, fade_start: null, arrived: false, stepping: false };
     if (map_wrap.hidden) set_map_open(true, true);
-    play_sfx("travel_steps");
     gain_hours(ROAD_HOURS_GAINED, true);
     state.hours_passed += ROAD_TRAVEL_HOURS;
     choices_el.innerHTML = "";
@@ -781,7 +783,8 @@
     const tr = state.travel;
     if (!tr) return 0;
     if (tr.fade_start === null) {
-      if (now - tr.start < TRAVEL_MS) return 0;
+      if (!tr.stepping && now >= tr.start) { tr.stepping = true; play_sfx("travel_steps"); }
+      if (now - tr.start < TRAVEL_MS + TRAVEL_HOLD_AFTER_MS) return 0;
       tr.fade_start = now;
     }
     const k = (now - tr.fade_start) / TRAVEL_FADE_MS;
