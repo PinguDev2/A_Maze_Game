@@ -25,20 +25,13 @@ const NODES = [
   },
 
   {
-    id: "millers_crossing", name: "Miller's Crossing", x: 266, y: 20, kind: "village",
+    id: "millers_crossing", name: "Miller's Crossing", x: 266, y: 32, kind: "village",   // straight ahead of the cabin
     story: [
       "The mill wheel still turns, but there is no one to grind the grain. Doors hang open. Supper sits cold on a table.",
       "Everyone left in a hurry, and everyone went west.",
     ],
-    roads: ["st_agnes", "flooded_mill"],
-  },
-  {
-    id: "old_orchard", name: "The Old Orchard", x: 266, y: 44, kind: "forest",
-    story: [
-      "Apples lie bruised in the grass, shaken from the branches. Every few minutes the trees shiver, though there is no wind.",
-    ],
-    event: { type: "find", item: "rope", text: "A coil of rope hangs from a ladder against a tree. I take it." },
-    roads: ["flooded_mill", "toll_bridge"],
+    event: { type: "find", item: "rope", text: "A coil of rope hangs by the mill door. I take it." },   // moved here from the old orchard
+    roads: ["st_agnes", "flooded_mill", "toll_bridge"],
   },
 
   {
