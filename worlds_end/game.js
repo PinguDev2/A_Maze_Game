@@ -638,7 +638,9 @@
     } else if (result === "lost" && state.node === "home") {
       caught_outside.play(() => { end_el.hidden = false; });   // caught outside: the horde, then the tentacle
     } else {
-      setTimeout(() => { end_el.hidden = false; }, result === "won" ? 600 : 1200);   // other places: placeholder for now
+      // no death animation for this place yet: straight to the Game over screen
+      if (result === "lost") end_el.hidden = false;
+      else setTimeout(() => { end_el.hidden = false; }, 600);   // other places: placeholder for now
     }
     show_hint();
   }
