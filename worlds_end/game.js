@@ -1018,6 +1018,16 @@
 
   // DEBUG ONLY: skip ahead as if that many real minutes had passed
   document.getElementById("debug_skip").addEventListener("click", (e) => {
+    const gain = Number(e.target.dataset.gain);   // DEBUG: give myself more time on the watch
+    if (gain) {
+      e.target.blur();
+      if (!state.over && !window.intro_active) {   // instant, unlike road gains which wind on
+        state.hours_left = Math.min(horde_clock.MAX_HOURS - 0.001, state.hours_left + gain / 60);
+        horde_clock.show_cost(cost_label(gain / 60, "+"));
+        render_debug_timer();
+      }
+      return;
+    }
     const minutes = Number(e.target.dataset.minutes);
     if (!minutes || state.over || window.intro_active) return;
     e.target.blur();   // so Space still pauses rather than pressing the button again
