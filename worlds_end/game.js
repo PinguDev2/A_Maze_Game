@@ -574,7 +574,7 @@
     }
     else if (state.node === "home") {
       hint_el.textContent = inventory.has("map") && map_wrap.hidden
-        ? "Press M to open your map, then choose a road west."
+        ? "My map shows the road west. To set off, I need to head outside and through the gate."
         : "Click items in your cabin to grab them.";
     }
     else hint_el.textContent = `Click a place ahead on the map to travel on. Each road gains you ${duration_words(ROAD_HOURS_GAINED)}.`;
@@ -723,16 +723,27 @@
       .find((o) => p.x >= o.box[0] && p.x <= o.box[0] + o.box[2] && p.y >= o.box[1] && p.y <= o.box[1] + o.box[3]) || null;
   }
 
+  // The map is for looking at until you leave through something that leads on (the gate):
+  // only then can you click a place to travel there. Hovering a place always names it.
+  // Places that don't have their own scene yet still let you travel straight from the map.
+  function can_pick_road() {
+    return !!state.choosing_road || state.node !== "home";
+  }
+
   map_canvas.addEventListener("pointermove", (e) => {
     const n = node_at(to_canvas(map_canvas, e, MAP_W, MAP_H));
+    const changed = (n ? n.id : null) !== hover_node;
     hover_node = n ? n.id : null;
-    map_canvas.style.cursor = n ? "pointer" : "default";
+    map_canvas.style.cursor = n && can_pick_road() ? "pointer" : "default";
     map_canvas.title = n ? n.name : "";
+    if (!changed || paused) return;
+    if (n && !can_pick_road()) hint_el.textContent = `${n.name}. I'll need to leave through the gate to get there.`;
+    else show_hint();
   });
 
   map_canvas.addEventListener("click", (e) => {
     const n = node_at(to_canvas(map_canvas, e, MAP_W, MAP_H));
-    if (n) travel_to(n.id);
+    if (n && can_pick_road()) travel_to(n.id);
   });
 
   scene_canvas.addEventListener("pointermove", (e) => {
