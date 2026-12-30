@@ -467,12 +467,17 @@
 
   // A new entry jumps to the top of the journal. Empty space is added under the
   // last entry so even a short one can sit at the top.
+  let snapped_entry = null;
   function snap_to_entry(el) {
+    snapped_entry = el;
     const last = story_el.lastElementChild;
     const space = Math.max(0, story_el.clientHeight - (last.offsetTop + last.offsetHeight - el.offsetTop));
     story_el.style.paddingBottom = space + "px";
     story_el.scrollTo({ top: el.offsetTop });
   }
+  // The journal changes height when encounter choices, the nerve bar or the hint come and
+  // go; keep the snapped entry at the top when that happens.
+  new ResizeObserver(() => { if (snapped_entry && snapped_entry.isConnected) snap_to_entry(snapped_entry); }).observe(story_el);
 
   function add_story(text, cls) {
     const p = document.createElement("p");
