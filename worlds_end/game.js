@@ -51,6 +51,19 @@
   const TRAVEL_FADE_MS = 1000;       // the dissolve into the next place, once the map shows you arriving
   const TRAVEL_HOLD_AFTER_MS = 1000;  // the map lingers on your arrival before the dissolve
   const SIGNPOST_TEXT = "The signpost has details about the distance between my cabin and the closest village.";
+  const TENTACLE_TEXT = "I... I have no idea what that is...";
+
+  // Every action takes time off the watch (pocket-watch minutes). Picking things up
+  // costs by size (items.js); the door and the path cost DOOR_HOURS.
+  const ACTION_MINUTES = {
+    glance: 10 / 60,     // a look that tells me nothing new (used-up things, the "need my essentials" door)
+    read_sign: 30 / 60,
+    stare: 15 / 60,      // the thing in the sky
+    well_try: 10 / 60,   // peering into the well with nothing to fill
+    fill_canteen: 3,
+  };
+  function spend_minutes(m) { spend_hours(m / 60, true); }
+
   const WELL_TEXT = {
     no_canteen: "A watering well. If I had a canteen I could use it to gather some water before I head west.",
     fill: "I poured water into my water canteen until it was full to the brim.",
@@ -741,16 +754,17 @@
     const obj = object_at(to_canvas(scene_canvas, e, SCENE_W, SCENE_H));
     if (!obj) return;
     if (obj.id === "door") {
-      if (!has_essentials()) add_story(ESSENTIALS_MESSAGE, "bad");
+      if (!has_essentials()) { add_story(ESSENTIALS_MESSAGE, "bad"); spend_minutes(ACTION_MINUTES.glance); }
       else go_to_area("outside");   // no journal entry: you simply step outside
       return;
     }
     if (obj.id === "back") { go_to_area("inside"); return; }
-    if (obj.id === "signpost") { add_story(SIGNPOST_TEXT); return; }
+    if (obj.id === "signpost") { add_story(SIGNPOST_TEXT); spend_minutes(ACTION_MINUTES.read_sign); return; }
+    if (obj.id === "tentacle") { add_story(TENTACLE_TEXT); spend_minutes(ACTION_MINUTES.stare); return; }
     if (obj.id === "well") {
-      if (!inventory.has("canteen")) add_story(WELL_TEXT.no_canteen);
-      else if (state.canteen_full) { add_story(WELL_TEXT.already_full); play_sfx("nothing_more"); }
-      else { add_story(WELL_TEXT.fill, "good"); set_canteen_full(true); }
+      if (!inventory.has("canteen")) { add_story(WELL_TEXT.no_canteen); spend_minutes(ACTION_MINUTES.well_try); }
+      else if (state.canteen_full) { add_story(WELL_TEXT.already_full); play_sfx("nothing_more"); spend_minutes(ACTION_MINUTES.glance); }
+      else { add_story(WELL_TEXT.fill, "good"); set_canteen_full(true); spend_minutes(ACTION_MINUTES.fill_canteen); }
       return;
     }
     if (obj.id === "gate") { choose_road(); return; }
@@ -764,10 +778,13 @@
       const result = use_fixed_object(obj, state);
       add_story(result.text);
       if (result.used_up) play_sfx("nothing_more");
-      if (result.item && !take_item(result.item)) {
+      // finding something costs its pickup time (take_item); anything else is a quick look
+      if (!result.item) spend_minutes(ACTION_MINUTES.glance);
+      else if (!take_item(result.item)) {
         // no room: leave it where it was, to come back for
         if (obj.id === "chest") state.chest_open = false;
         if (obj.id === "bed") state.found_coins = false;
+        spend_minutes(ACTION_MINUTES.glance);
       }
     }
   });

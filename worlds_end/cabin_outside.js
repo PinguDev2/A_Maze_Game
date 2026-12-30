@@ -19,6 +19,7 @@ const cabin_outside = (() => {
   const OBJECTS = [
     { id: "signpost", name: "Signpost", box: [102, 82, 26, 24] },
     { id: "well", name: "Well", box: [176, 40, 64, 70] },
+    { id: "tentacle", name: "Something.", box: [180, 0, 40, 32] },   // the leg hanging out of the clouds
     { id: "gate", name: "Gate", box: [52, 58, 36, 22], travel: "up", arrow_at: [70, 56] },
     { id: "back", name: "Back to the cabin", box: [44, 108, 64, 20], travel: "down", arrow_at: [76, 116] },
   ];
