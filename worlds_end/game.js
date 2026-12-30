@@ -167,6 +167,7 @@
   function new_state() {
     return {
       choosing_road: null,       // { map_auto } while the map is open to pick where to go
+      tom: { phase: "waiting" },  // Tom Hale at the gate: waiting, approach, talk, leave, done
       hours_left: START_HOURS_LEFT,   // what the pocket watch shows: the distance to the horde
       hours_passed: 0,           // in-game time since waking, for the journal ("Hour 3")
       pending_hours: 0,          // time costs (events, pickups) still being wound off the watch
@@ -285,7 +286,7 @@
   // ---------- Drawing the map each frame ----------
 
   function reachable() {
-    if (state.over || state.travel || state.pending_choice) return [];
+    if (state.over || state.travel || state.pending_choice || tom_busy()) return [];
     return node_by_id[state.node].roads;
   }
 
@@ -388,6 +389,7 @@
 
     if (node.id === "home" && state.area === "outside") {
       cabin_outside.draw(scene, t);
+      if (tom_busy() && !state.over && tom_gate.draw(scene, now, state.tom, encounter.nerve())) tom_gone();
       if (hover_object && !state.over) draw_hover(hover_object, t);
     } else if (node.id === "home") {
       scene.drawImage(room_base, 0, 0);
@@ -538,7 +540,8 @@
     if (state.over) { hint_el.textContent = ""; return; }
     if (paused) { hint_el.textContent = PAUSED_HINT; return; }
     if (horde_clock.is_open()) return;   // the watch is showing its own hint
-    if (state.pending_choice) hint_el.textContent = "Choose what to do.";
+    if (tom_busy()) hint_el.textContent = state.tom.phase === "talk" ? "Choose before the fuses burn out." : "";
+    else if (state.pending_choice) hint_el.textContent = "Choose what to do.";
     else if (state.choosing_road) hint_el.textContent = "Where to? Click a place on the map.";
     else if (state.node === "home" && state.area === "outside") {
       hint_el.textContent = "The gate leads on to the village. The path behind me goes back to the cabin.";
@@ -617,6 +620,7 @@
 
   function end_game(result) {
     state.over = result;
+    encounter.stop();
     state.travel = null;
     state.pending_choice = false;
     choices_el.innerHTML = "";
@@ -649,6 +653,7 @@
     const was_over = state && state.over;
     caught_cabin.stop();
     caught_outside.stop();
+    encounter.stop();
     ending_music.stop();
     if (was_over) resume_music();   // back from an ending: the music comes back
     state = new_state();
@@ -680,7 +685,7 @@
   }
 
   function object_at(p) {
-    if (state.node !== "home" || state.over || state.area_fade) return null;
+    if (state.node !== "home" || state.over || state.area_fade || tom_busy()) return null;
     if (state.area === "outside") {
       return cabin_outside.OBJECTS.find((o) => p.x >= o.box[0] && p.x <= o.box[0] + o.box[2] && p.y >= o.box[1] && p.y <= o.box[1] + o.box[3]) || null;
     }
@@ -771,6 +776,61 @@
 
   // ---------- Main loop ----------
 
+  // ---------- Tom Hale at the gate (tom_gate.js, encounter.js) ----------
+  // The first time you step outside he walks down to you; you can't touch the gate, the path
+  // back or the map until the encounter is over and he has walked off screen.
+  const ENCOUNTER_MS_PER_HOUR = 60 * 1000;   // while choosing: 1 watch minute per second
+
+  function tom_busy() {
+    const p = state.tom.phase;
+    return p === "approach" || p === "talk" || p === "leave";
+  }
+
+  function update_tom(now, dt) {
+    if (state.over) return;
+    if (state.tom.phase === "approach" && tom_gate.approach_done(now, state.tom)) {
+      state.tom = { phase: "talk", start: now };
+      hover_object = null;
+      encounter.start(TOM_GATE, {
+        now: () => game_ms,
+        is_paused: () => paused,
+        say: (text, cls) => add_story(text, cls),
+        clear_choices: () => { choices_el.innerHTML = ""; },
+        add_choice: (b) => choices_el.appendChild(b),
+        click: () => play_sfx("choice_click"),
+        has: (id) => inventory.has(id),
+        item_name: (id) => ITEM_DEFS[id].name,
+        take_away: (id) => { inventory.remove(id); render_satchel(); },
+        steal: () => {
+          const options = inventory.all_ids().filter((id) => id !== "map" && id !== "backpack");
+          if (!options.length) return null;
+          const id = options[Math.floor(Math.random() * options.length)];
+          inventory.remove(id); render_satchel();
+          return id;
+        },
+        spend_minutes: (m) => spend_hours(m / 60, true),
+        on_end: () => { state.tom = { phase: "leave", start: game_ms }; show_hint(); },
+      });
+      show_hint();
+    }
+    if (state.tom.phase === "talk") encounter.update(now, dt);
+  }
+
+  function tom_gone() {
+    state.tom = { phase: "done" };
+    show_hint();
+  }
+
+  // DEBUG: meet Tom again (when outside the cabin)
+  window.debug_replay_tom = () => {
+    if (state.over || state.node !== "home") return;
+    encounter.stop();
+    choices_el.innerHTML = "";
+    state.tom = { phase: "waiting" };
+    if (state.area === "outside") state.tom = { phase: "approach", start: game_ms };
+    show_hint();
+  };
+
   // ---------- Inside and outside the cabin ----------
   // A quick fade to black and back; the scene swaps over halfway through.
 
@@ -790,7 +850,11 @@
     const f = state.area_fade;
     if (!f) return 0;
     const k = (game_ms - f.start) / AREA_FADE_MS;
-    if (k >= 0.5 && state.area !== f.to) { state.area = f.to; show_hint(); }
+    if (k >= 0.5 && state.area !== f.to) {
+      state.area = f.to;
+      if (f.to === "outside" && state.tom.phase === "waiting") state.tom = { phase: "approach", start: game_ms };
+      show_hint();
+    }
     if (k >= 1) { state.area_fade = null; return 0; }
     return k < 0.5 ? k * 2 : (1 - k) * 2;   // how dark: 0 -> 1 -> 0
   }
@@ -849,6 +913,8 @@
       const step = Math.min(state.pending_hours, COST_RATE * dt);
       state.pending_hours -= step;
       spent += step;
+    } else if (state.tom.phase === "talk") {
+      spent += dt / ENCOUNTER_MS_PER_HOUR;   // the watch races while you decide
     } else if (!state.travel && state.pending_gain <= 0 && game_ms >= state.grace_until) {
       spent += dt / REAL_MS_PER_HOUR;
     }
@@ -873,6 +939,7 @@
     const now = game_ms;
 
     const travel_dark = update_travel(now);
+    update_tom(now, paused ? 0 : dt);
     update_time(paused ? 0 : dt);
     horde_clock.set_hours_left(state.hours_left);
     horde_clock.update(now);

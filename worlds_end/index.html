@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap">
-<link rel="stylesheet" href="style.css?v=202612300305">
+<link rel="stylesheet" href="style.css?v=202612300345">
 </head>
 <body>
 <header id="top_bar">
@@ -17,6 +17,7 @@
     <div id="debug_menu" hidden>
       <button type="button" data-action="title">Return to main menu</button>
       <button type="button" data-action="intro">Replay intro cutscene</button>
+      <button type="button" data-action="tom">Meet Tom at the gate again</button>
       <button type="button" data-action="watch_hours" data-hours="0.98">Pocket watch: skip to the last hour</button>
       <button type="button" data-action="watch_hours" data-hours="0.08">Pocket watch: skip to the last minute</button>
       <button type="button" data-action="watch_hours" data-hours="0">Pocket watch: run out of time</button>
@@ -73,6 +74,7 @@
       <button id="story_up" type="button" aria-label="Previous entry" title="Previous entry">&#9650;</button>
       <button id="story_down" type="button" aria-label="Next entry" title="Next entry">&#9660;</button>
     </div>
+    <div id="nerve_row" hidden><span>NERVE</span><div class="nerve_bar"><i id="nerve_fill"></i></div></div>
     <div id="choices"></div>
     <p id="hint"></p>
     <div id="satchel_row">
@@ -143,25 +145,28 @@
   <button id="intro_skip" type="button" hidden>Skip &#8250;</button>
 </div>
 
-<script src="pixel.js?v=202612300305"></script>
-<script src="items.js?v=202612300305"></script>
-<script src="world_map.js?v=202612300305"></script>
-<script src="scenes.js?v=202612300305"></script>
-<script src="travel_arrow.js?v=202612300305"></script>
-<script src="monsters.js?v=202612300305"></script>
-<script src="sfx.js?v=202612300305"></script>
-<script src="horde_clock.js?v=202612300305"></script>
-<script src="music.js?v=202612300305"></script>
-<script src="ending_music.js?v=202612300305"></script>
-<script src="map_player.js?v=202612300305"></script>
-<script src="map_fog.js?v=202612300305"></script>
-<script src="inventory.js?v=202612300305"></script>
-<script src="intro_horde.js?v=202612300305"></script>
-<script src="intro.js?v=202612300305"></script>
-<script src="debug.js?v=202612300305"></script>
-<script src="cabin_outside.js?v=202612300305"></script>
-<script src="caught_cabin.js?v=202612300305"></script>
-<script src="caught_outside.js?v=202612300305"></script>
-<script src="game.js?v=202612300305"></script>
+<script src="pixel.js?v=202612300345"></script>
+<script src="items.js?v=202612300345"></script>
+<script src="world_map.js?v=202612300345"></script>
+<script src="scenes.js?v=202612300345"></script>
+<script src="travel_arrow.js?v=202612300345"></script>
+<script src="monsters.js?v=202612300345"></script>
+<script src="sfx.js?v=202612300345"></script>
+<script src="horde_clock.js?v=202612300345"></script>
+<script src="music.js?v=202612300345"></script>
+<script src="ending_music.js?v=202612300345"></script>
+<script src="map_player.js?v=202612300345"></script>
+<script src="map_fog.js?v=202612300345"></script>
+<script src="inventory.js?v=202612300345"></script>
+<script src="intro_horde.js?v=202612300345"></script>
+<script src="intro.js?v=202612300345"></script>
+<script src="debug.js?v=202612300345"></script>
+<script src="cabin_outside.js?v=202612300345"></script>
+<script src="tom_sprite.js?v=202612300345"></script>
+<script src="encounter.js?v=202612300345"></script>
+<script src="tom_gate.js?v=202612300345"></script>
+<script src="caught_cabin.js?v=202612300345"></script>
+<script src="caught_outside.js?v=202612300345"></script>
+<script src="game.js?v=202612300345"></script>
 </body>
 </html>

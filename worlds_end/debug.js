@@ -22,6 +22,7 @@
     if (action !== "ending_music") set_open(false);   // stay open so the tracks can be compared
     if (action === "title") window.show_title_screen();
     if (action === "intro") window.replay_intro();
+    if (action === "tom") window.debug_replay_tom();
     if (action === "watch_hours") window.debug_set_hours_left(Number(e.target.dataset.hours));
     if (action === "ending_music") { ending_music.choose(e.target.dataset.track); mark_chosen(); }
   });

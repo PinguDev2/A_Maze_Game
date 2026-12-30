@@ -812,3 +812,29 @@ h1 { flex: none; }
   aspect-ratio: 2 / 1; height: auto;
   image-rendering: pixelated;
 }
+
+/* ---------- Encounters (encounter.js) ---------- */
+
+#story p.you { color: var(--dim); }
+
+#nerve_row { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font: 400 12px/1 "Silkscreen", monospace; }
+#nerve_row[hidden] { display: none; }
+.nerve_bar { flex: 1; height: 10px; border: 2px solid var(--paper); position: relative; }
+.nerve_bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--paper); transition: width 0.3s; }
+
+/* a choice with a fuse burning down underneath it */
+#choices button.fuse_choice { position: relative; overflow: hidden; padding-bottom: 9px; }
+.fuse_choice .cost { float: right; margin-left: 10px; opacity: 0.6; }
+.fuse_choice .fuse { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--ink); }
+#choices button.fuse_choice.gone { opacity: 0.25; pointer-events: none; text-decoration: line-through; }
+#choices button.fuse_choice.locked { opacity: 0.45; pointer-events: none; background: none; color: var(--paper); outline: 2px dashed var(--dim); outline-offset: -2px; }
+/* keep the journal readable while choices are showing */
+#panel:has(.fuse_choice) #story_wrap { min-height: 5em; }
+#nerve_row, #choices { flex: none; }
+#choices button.fuse_choice { padding: 4px 8px 7px; line-height: 1.05; font-size: 0.9em; }
+#choices:has(.fuse_choice) { gap: 4px; }
+/* the story fills its box exactly, so the scroll padding (for snapping to entries)
+   can't push it taller than the space it has */
+#story_wrap { overflow: hidden; }
+#story { position: absolute; inset: 0; }
+#panel:has(.fuse_choice) #hint { display: none; }   /* the fuses speak for themselves; frees space for the choices */
