@@ -49,8 +49,7 @@
   const DOOR_HOURS = 20 / 3600;      // stepping in or out of the cabin takes 20 seconds on the watch
   const AREA_FADE_MS = 500;          // the quick fade between inside and outside
   const TRAVEL_FADE_MS = 1000;       // the dissolve into the next place, once the map shows you arriving
-  const TRAVEL_HOLD_BEFORE_MS = 2000; // the map opens and waits a moment before you set off...
-  const TRAVEL_HOLD_AFTER_MS = 1000;  // ...and lingers on your arrival before the dissolve
+  const TRAVEL_HOLD_AFTER_MS = 1000;  // the map lingers on your arrival before the dissolve
   const SIGNPOST_TEXT = "The signpost has details about the distance between my cabin and the closest village.";
   function has_essentials() {
     return (inventory.has("axe") || inventory.has("knife")) && inventory.has("backpack") && inventory.has("map");
@@ -70,7 +69,16 @@
   // the map is left how they set it instead of closing by itself on arrival.
   function player_toggle_map() {
     if (state.travel) state.travel.map_auto = false;
+    state.choosing_road = null;   // closing (or reopening) the map yourself cancels choosing a road
     set_map_open(map_wrap.hidden);
+  }
+
+  // Leaving a place (e.g. the gate): the map opens and you pick where to go on it.
+  function choose_road() {
+    if (paused || !reachable().length) return;
+    state.choosing_road = { map_auto: map_wrap.hidden };   // remember whether to close the map again
+    if (map_wrap.hidden) set_map_open(true, true);
+    show_hint();
   }
 
   // ---------- Pause: the game clock stops, the journal still works ----------
@@ -158,6 +166,7 @@
 
   function new_state() {
     return {
+      choosing_road: null,       // { map_auto } while the map is open to pick where to go
       hours_left: START_HOURS_LEFT,   // what the pocket watch shows: the distance to the horde
       hours_passed: 0,           // in-game time since waking, for the journal ("Hour 3")
       pending_hours: 0,          // time costs (events, pickups) still being wound off the watch
@@ -530,6 +539,7 @@
     if (paused) { hint_el.textContent = PAUSED_HINT; return; }
     if (horde_clock.is_open()) return;   // the watch is showing its own hint
     if (state.pending_choice) hint_el.textContent = "Choose what to do.";
+    else if (state.choosing_road) hint_el.textContent = "Where to? Click a place on the map.";
     else if (state.node === "home" && state.area === "outside") {
       hint_el.textContent = "The gate leads on to the village. The path behind me goes back to the cabin.";
     }
@@ -592,8 +602,10 @@
     if (paused || !reachable().includes(id)) return;
     if (state.node === "home" && !has_essentials()) { add_story(ESSENTIALS_MESSAGE, "bad"); return; }
     // the map opens to show the journey, and closes again on arrival if it was closed before
-    // start is when the walk begins on the map, after the hold
-    state.travel = { from: state.node, to: id, start: game_ms + TRAVEL_HOLD_BEFORE_MS, map_auto: map_wrap.hidden, fade_start: null, arrived: false, stepping: false };
+    // the map closes again on arrival if it was only opened to choose this road
+    const map_auto = state.choosing_road ? state.choosing_road.map_auto : map_wrap.hidden;
+    state.choosing_road = null;
+    state.travel = { from: state.node, to: id, start: game_ms, map_auto, fade_start: null, arrived: false, stepping: false };
     if (map_wrap.hidden) set_map_open(true, true);
     gain_hours(ROAD_HOURS_GAINED, true);
     state.hours_passed += ROAD_TRAVEL_HOURS;
@@ -714,7 +726,7 @@
     }
     if (obj.id === "back") { go_to_area("inside"); return; }
     if (obj.id === "signpost") { add_story(SIGNPOST_TEXT); return; }
-    if (obj.id === "gate") { const next = reachable()[0]; if (next) travel_to(next); return; }
+    if (obj.id === "gate") { choose_road(); return; }
     if (obj.removable) {
       // it only leaves the room if there's room to carry it
       if (take_item(obj.item)) {
@@ -763,6 +775,10 @@
   function go_to_area(area) {
     if (state.area === area || state.area_fade) return;
     state.area_fade = { start: game_ms, to: area };
+    if (state.choosing_road) {   // walked away instead of choosing a road
+      if (state.choosing_road.map_auto) set_map_open(false);
+      state.choosing_road = null;
+    }
     hover_object = null;
     play_sfx("footstep");
     spend_hours(DOOR_HOURS, true);
