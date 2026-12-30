@@ -478,8 +478,10 @@
     const p = document.createElement("p");
     p.textContent = text;
     if (cls) p.className = cls;
+    const prev = story_el.lastElementChild;
     story_el.appendChild(p);
-    snap_to_entry(p);
+    // a reply to an encounter choice keeps the grey choice line in view above it
+    snap_to_entry(prev && prev.classList.contains("you") && cls !== "you" ? prev : p);
   }
 
   // A journal entry for an item: title, a dashed rule, the text and a grey note
