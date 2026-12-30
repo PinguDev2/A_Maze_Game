@@ -629,7 +629,7 @@
 
   function travel_to(id) {
     if (paused || !reachable().includes(id)) return;
-    if (state.node === "home" && !has_essentials()) { add_story(ESSENTIALS_MESSAGE, "bad"); return; }
+    // (the cabin door already makes sure you leave with your essentials)
     // the map opens to show the journey, and closes again on arrival if it was closed before
     // the map closes again on arrival if it was only opened to choose this road
     const map_auto = state.choosing_road ? state.choosing_road.map_auto : map_wrap.hidden;
@@ -724,7 +724,8 @@
   }
 
   // The map is for looking at until you leave through something that leads on (the gate):
-  // only then can you click a place to travel there. Hovering a place always names it.
+  // only then can you click a place to travel there. Leaving opens the map even without the
+  // map item; the item is what lets you open it whenever you like and read the place names.
   // Places that don't have their own scene yet still let you travel straight from the map.
   function can_pick_road() {
     return !!state.choosing_road || state.node !== "home";
@@ -735,9 +736,12 @@
     const changed = (n ? n.id : null) !== hover_node;
     hover_node = n ? n.id : null;
     map_canvas.style.cursor = n && can_pick_road() ? "pointer" : "default";
-    map_canvas.title = n ? n.name : "";
+    const known = inventory.has("map");   // without the map, places ahead have no names
+    const name = n ? (known ? n.name : "Somewhere ahead") : "";
+    map_canvas.title = name;
     if (!changed || paused) return;
-    if (n && !can_pick_road()) hint_el.textContent = `${n.name}. I'll need to leave through the gate to get there.`;
+    if (n && !can_pick_road()) hint_el.textContent = `${name}. I'll need to leave through the gate to get there.`;
+    else if (n) hint_el.textContent = name;
     else show_hint();
   });
 
