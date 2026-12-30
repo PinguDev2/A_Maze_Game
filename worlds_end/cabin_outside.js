@@ -173,14 +173,17 @@ const cabin_outside = (() => {
 
   // ---------- the whole scene ----------
 
-  function draw(g, t) {
+  // opts.between(g, t) draws things between the hills and the trees (giants behind the treeline)
+  function draw(g, t, opts = {}) {
     const flash = flash_at(t);
     storm_sky(g, t);
     if (flash) rect(g, 0, 0, W, 40, PAPER);
     tentacle(g, t, 200, 46, 18);
     if (flash) { tentacle(g, t + 150, 150, 42, 6); tentacle(g, t + 240, 240, 42, 5); }
+    if (opts.behind_hills) opts.behind_hills(g, t);
     hills(g);
     if (flash) for (let i = 0; i < 9; i++) { const x = 140 + i * 12; rect(g, x, ridge_at(x) - 5, 2, 5, PAPER); }   // figures on the hills
+    if (opts.between) opts.between(g, t);
     rect(g, 0, TREE_BASE, W, H - TREE_BASE, INK);
     grass(g);
     treeline(g, t * 1.2);

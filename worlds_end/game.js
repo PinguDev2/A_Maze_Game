@@ -610,6 +610,8 @@
     horde_clock.close();
     if (result === "lost" && state.node === "home" && state.area === "inside") {
       caught_cabin.play(() => { end_el.hidden = false; });   // caught in the cabin: the roof caves in
+    } else if (result === "lost" && state.node === "home") {
+      caught_outside.play(() => { end_el.hidden = false; });   // caught outside: the horde, then the tentacle
     } else {
       setTimeout(() => { end_el.hidden = false; }, result === "won" ? 600 : 1200);   // other places: placeholder for now
     }
@@ -618,6 +620,7 @@
 
   function restart() {
     caught_cabin.stop();
+    caught_outside.stop();
     state = new_state();
     set_paused(false);
     horde_clock.reset(START_HOURS_LEFT);
