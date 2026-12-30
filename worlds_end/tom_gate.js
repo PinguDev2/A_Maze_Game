@@ -11,7 +11,7 @@ const TOM_GATE = {
   start: "arrive",
   beats: {
     arrive: {
-      text: "Tom Hale from the next farm over comes hurrying down the road, his coat torn, walking with a slight limp. “You're leaving? Good God, you're leaving. They're at the Hendersons' already. I saw it lift their entire barn into the sky. I need to get home to my wife and daughter.”",
+      text: "Tom Hale from the next farm over comes hurrying down the road, his coat torn, walking with a slight limp. “You're leaving? Good God, you're leaving. They're at the Hendersons' already. I saw it lift their entire barn into the sky. I need to get home to my family.” Tom seems incredibly shaken.",
       nerve: 6, timeout: "grab",
       options: [
         { label: "Raise my weapon: “Stay back, Tom.”", weapon: true, cost: "-1 min", minutes: 1, fuse: 11, nerve: 3, to: "weapon" },
