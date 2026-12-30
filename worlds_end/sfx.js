@@ -19,7 +19,8 @@ const SFX_LIST = {
   giant_step: 0.85,
   title_hit: 0.75,
   item_pickup: 0.6,
-  pickup_4: 0.6,        // the 1-bit blip (pickup_1 to 3 are still in audio/ if wanted again)
+  pickup_4: 0.6,
+  nothing_more: 0.7,    // hollow tock: clicking something you've already used up        // the 1-bit blip (pickup_1 to 3 are still in audio/ if wanted again)
   choice_click: 0.6,
   travel_steps: 0.7,
 };

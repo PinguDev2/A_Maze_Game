@@ -239,21 +239,22 @@ const HOME_OBJECTS = [
   },
 ];
 
-// Clicking a fixed object can still give the player something, once
+// Clicking a fixed object can still give the player something, once.
+// used_up: true means there's nothing more to get from it (plays the "nothing more here" sound)
 function use_fixed_object(obj, state) {
   if (obj.id === "chest") {
     if (!state.chest_open) {
       state.chest_open = true;
       return { text: "The lid creaks open. Under old blankets lies my old hunting knife, its blade wrapped in oilcloth.", item: "knife" };
     }
-    return { text: "Only blankets and moth-eaten letters left." };
+    return { text: "Only blankets and moth-eaten letters left.", used_up: true };
   }
   if (obj.id === "bed") {
     if (!state.found_coins) {
       state.found_coins = true;
       return { text: "Under my pillow: my coin purse. Enough for a toll, perhaps a passage.", item: "coins" };
     }
-    return { text: "The bed is still warm. I'm afraid of what may happen if I went back to sleep." };
+    return { text: "The bed is still warm. I'm afraid of what may happen if I went back to sleep.", used_up: true };
   }
   return { text: obj.text };
 }

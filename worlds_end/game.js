@@ -749,7 +749,7 @@
     if (obj.id === "signpost") { add_story(SIGNPOST_TEXT); return; }
     if (obj.id === "well") {
       if (!inventory.has("canteen")) add_story(WELL_TEXT.no_canteen);
-      else if (state.canteen_full) add_story(WELL_TEXT.already_full);
+      else if (state.canteen_full) { add_story(WELL_TEXT.already_full); play_sfx("nothing_more"); }
       else { add_story(WELL_TEXT.fill, "good"); set_canteen_full(true); }
       return;
     }
@@ -763,6 +763,7 @@
     } else {
       const result = use_fixed_object(obj, state);
       add_story(result.text);
+      if (result.used_up) play_sfx("nothing_more");
       if (result.item && !take_item(result.item)) {
         // no room: leave it where it was, to come back for
         if (obj.id === "chest") state.chest_open = false;
