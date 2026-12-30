@@ -29,7 +29,7 @@
   const map_button = document.getElementById("toggle_map");
   const map_wrap = document.getElementById("map_wrap");
   backpack_button.addEventListener("click", () => inventory.open());
-  map_button.addEventListener("click", () => set_map_open(map_wrap.hidden));
+  map_button.addEventListener("click", () => player_toggle_map());
   inventory.set_on_change(() => render_satchel());
   // Dropping an item: in the cabin it goes back where it was, anywhere else it's left behind
   inventory.set_on_drop((id) => {
@@ -48,6 +48,7 @@
   const ESSENTIALS_MESSAGE = "I can't leave without my essentials: A weapon, my backpack, and a map of the land.";
   const DOOR_HOURS = 20 / 3600;      // stepping in or out of the cabin takes 20 seconds on the watch
   const AREA_FADE_MS = 500;          // the quick fade between inside and outside
+  const TRAVEL_FADE_MS = 1000;       // the dissolve into the next place, once the map shows you arriving
   const SIGNPOST_TEXT = "The signpost has details about the distance between my cabin and the closest village.";
   function has_essentials() {
     return (inventory.has("axe") || inventory.has("knife")) && inventory.has("backpack") && inventory.has("map");
@@ -61,6 +62,13 @@
     map_button.textContent = open ? "Hide map (M)" : "Map (M)";
     resize();
     show_hint();
+  }
+
+  // The player opening or closing the map themselves. If they do it while travelling,
+  // the map is left how they set it instead of closing by itself on arrival.
+  function player_toggle_map() {
+    if (state.travel) state.travel.map_auto = false;
+    set_map_open(map_wrap.hidden);
   }
 
   // ---------- Pause: the game clock stops, the journal still works ----------
@@ -102,7 +110,7 @@
       return;
     }
     if (inventory.is_open() || e.repeat) return;
-    if (e.key.toLowerCase() === "m") set_map_open(map_wrap.hidden);
+    if (e.key.toLowerCase() === "m") player_toggle_map();
     else if (!state.over) horde_clock.handle_key(e);
   });
   document.addEventListener("keyup", (e) => { if (e.code === "Space" && !window.intro_active) e.preventDefault(); });
@@ -581,7 +589,9 @@
   function travel_to(id) {
     if (paused || !reachable().includes(id)) return;
     if (state.node === "home" && !has_essentials()) { add_story(ESSENTIALS_MESSAGE, "bad"); return; }
-    state.travel = { from: state.node, to: id, start: game_ms };
+    // the map opens to show the journey, and closes again on arrival if it was closed before
+    state.travel = { from: state.node, to: id, start: game_ms, map_auto: map_wrap.hidden, fade_start: null, arrived: false };
+    if (map_wrap.hidden) set_map_open(true, true);
     play_sfx("travel_steps");
     gain_hours(ROAD_HOURS_GAINED, true);
     state.hours_passed += ROAD_TRAVEL_HOURS;
@@ -765,6 +775,30 @@
     return k < 0.5 ? k * 2 : (1 - k) * 2;   // how dark: 0 -> 1 -> 0
   }
 
+  // Travelling: the map shows the walk, then the scene dissolves out and in again.
+  // The new place swaps in at the darkest point; then the map closes if it opened by itself.
+  function update_travel(now) {
+    const tr = state.travel;
+    if (!tr) return 0;
+    if (tr.fade_start === null) {
+      if (now - tr.start < TRAVEL_MS) return 0;
+      tr.fade_start = now;
+    }
+    const k = (now - tr.fade_start) / TRAVEL_FADE_MS;
+    if (k >= 0.5 && !tr.arrived) {
+      tr.arrived = true;
+      arrive(tr.to);
+      if (!state.travel) return 0;   // the journey ended the game (Paradise)
+    }
+    if (k >= 1) {
+      state.travel = null;
+      if (tr.map_auto) set_map_open(false);
+      show_hint();
+      return 0;
+    }
+    return k < 0.5 ? k * 2 : (1 - k) * 2;
+  }
+
   function draw_area_fade(darkness) {
     if (darkness <= 0) return;
     const level = Math.round(darkness * 16);
@@ -817,18 +851,13 @@
     if (!paused) game_ms += dt;
     const now = game_ms;
 
-    // travel finishes
-    if (state.travel && now - state.travel.start >= TRAVEL_MS) {
-      const to = state.travel.to;
-      state.travel = null;
-      arrive(to);
-    }
+    const travel_dark = update_travel(now);
     update_time(paused ? 0 : dt);
     horde_clock.set_hours_left(state.hours_left);
     horde_clock.update(now);
     draw_map(now);
     draw_scene(now);
-    draw_area_fade(update_area_fade());
+    draw_area_fade(Math.max(update_area_fade(), travel_dark));
     requestAnimationFrame(frame);
   }
 
