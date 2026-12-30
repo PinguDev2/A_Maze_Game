@@ -253,7 +253,7 @@ function use_fixed_object(obj, state) {
       state.found_coins = true;
       return { text: "Under my pillow: my coin purse. Enough for a toll, perhaps a passage.", item: "coins" };
     }
-    return { text: "The bed is still warm. I will not sleep in it again." };
+    return { text: "The bed is still warm. I'm afraid of what may happen if I went back to sleep." };
   }
   return { text: obj.text };
 }
