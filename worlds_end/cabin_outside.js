@@ -18,8 +18,8 @@ const cabin_outside = (() => {
   // things you can hover and click
   const OBJECTS = [
     { id: "signpost", name: "Signpost", box: [102, 82, 26, 24] },
-    { id: "gate", name: "Gate", box: [52, 58, 36, 22] },
-    { id: "back", name: "Back to the cabin", box: [44, 108, 64, 20] },
+    { id: "gate", name: "Gate", box: [52, 58, 36, 22], travel: "up", arrow_at: [70, 56] },
+    { id: "back", name: "Back to the cabin", box: [44, 108, 64, 20], travel: "down", arrow_at: [76, 116] },
   ];
 
   // lightning: a double flash every few seconds

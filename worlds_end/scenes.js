@@ -141,6 +141,7 @@ const HOME_OBJECTS = [
   },
   {
     id: "door", name: "Door", box: [7, 33, 30, 63], removable: false,
+    travel: "left", arrow_at: [22, 62],   // leads outside: hovering shows a travel arrow
     text: "The road west is waiting. When you are ready, choose a road on the map above.",
   },
   {

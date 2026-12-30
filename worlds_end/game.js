@@ -346,32 +346,37 @@
   let tremor_until = 0;
   const dust = [];
 
+  // what hovering over something looks like: a travel arrow for things that take you
+  // to another screen, a dotted box for everything else
+  function leads_somewhere(obj) {
+    if (!obj.travel) return false;
+    if (obj.id === "door") return has_essentials();       // the door only opens with your essentials
+    if (obj.id === "gate") return reachable().length > 0;
+    return true;
+  }
+  function draw_hover(obj, t) {
+    if (leads_somewhere(obj)) { draw_travel_arrow(scene, obj.arrow_at[0], obj.arrow_at[1], obj.travel, t); return; }
+    const [x, y, w, h] = obj.box;
+    line(scene, x - 1, y - 1, x + w, y - 1, PAPER, [2, 2]);
+    line(scene, x - 1, y + h, x + w, y + h, PAPER, [2, 2]);
+    line(scene, x - 1, y - 1, x - 1, y + h, PAPER, [2, 2]);
+    line(scene, x + w, y - 1, x + w, y + h, PAPER, [2, 2]);
+  }
+
   function draw_scene(now) {
     const t = now / 1000;
     const node = node_by_id[state.node];
 
     if (node.id === "home" && state.area === "outside") {
       cabin_outside.draw(scene, t);
-      if (hover_object && !state.over) {
-        const [x, y, w, h] = hover_object.box;
-        line(scene, x - 1, y - 1, x + w, y - 1, PAPER, [2, 2]);
-        line(scene, x - 1, y + h, x + w, y + h, PAPER, [2, 2]);
-        line(scene, x - 1, y - 1, x - 1, y + h, PAPER, [2, 2]);
-        line(scene, x + w, y - 1, x + w, y + h, PAPER, [2, 2]);
-      }
+      if (hover_object && !state.over) draw_hover(hover_object, t);
     } else if (node.id === "home") {
       scene.drawImage(room_base, 0, 0);
       for (const obj of HOME_OBJECTS) {
         if (state.removed.includes(obj.id)) continue;
         if (obj.draw) obj.draw(scene, t, state);
       }
-      if (hover_object && !state.over) {
-        const [x, y, w, h] = hover_object.box;
-        line(scene, x - 1, y - 1, x + w, y - 1, PAPER, [2, 2]);
-        line(scene, x - 1, y + h, x + w, y + h, PAPER, [2, 2]);
-        line(scene, x - 1, y - 1, x - 1, y + h, PAPER, [2, 2]);
-        line(scene, x + w, y - 1, x + w, y + h, PAPER, [2, 2]);
-      }
+      if (hover_object && !state.over) draw_hover(hover_object, t);
     } else {
       draw_place(scene, node, t);
     }
