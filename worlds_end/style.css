@@ -838,3 +838,4 @@ h1 { flex: none; }
 #story_wrap { overflow: hidden; }
 #story { position: absolute; inset: 0; }
 #panel:has(.fuse_choice) #hint { display: none; }   /* the fuses speak for themselves; frees space for the choices */
+#story p { white-space: pre-line; }   /* a blank line in an entry (\n\n) starts a new paragraph */
